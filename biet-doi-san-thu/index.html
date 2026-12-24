@@ -317,8 +317,11 @@ function boss(){
 }
 const STEP={wave,math,rocks,boss};
 const clear=()=>{for(const k of['foes','shots','goos','items','born'])G[k]=[];G.q=null};
+/* Vẽ sẵn mọi hình của bàn trước khi chơi, để lúc quái mới hiện hay trúng đạn không bị khựng */
+function warm(){try{const L=G.level,w=world();for(const k of['s','m','b'])for(const h of[0,1])foeArt(w,k,h);for(const h of[0,1])bossArt(L,h);for(const k of['bu6','bu7'])art(k,200*numZ());for(const k of[0,1])for(const h of[0,1])rockArt(k,h);goo(0);goo(1);rocket();for(const k in itemArt)itemArt[k]();icon('bomb');
+  for(const p of live()){shot(p.slot,0);shot(p.slot,1);ship(p.slot,tier(L));face(p.slot);if(p.d.bud)budArt(p.d)}backdrop(w)}catch(e){}}
 function startLevel(){
-  clear();G.step=-1;G.wait=1.9;G.steps=G.set.math==='off'?['wave','wave','rocks','wave','wave','boss']:['wave','math','wave','rocks','math','boss'];
+  clear();warm();G.step=-1;G.wait=1.9;G.steps=G.set.math==='off'?['wave','wave','rocks','wave','wave','boss']:['wave','math','wave','rocks','math','boss'];
   for(const p of live())Object.assign(p,{down:false,hearts:maxH(p),safe:2.5,sh:0,pow:0,bombs:1+lv(p,'bomb'),ready:false});
   setPhase('play');say('Bàn '+G.level,`${WORLDS[world()].n}: hệ ${ELE[world()]}`);
 }
