@@ -149,6 +149,8 @@ button.pet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 12px
 #padArea{flex:1;border-radius:30px;background:var(--c);color:#1b0f2e;display:grid;place-content:center;text-align:center;font-size:24px;padding:20px;position:relative;touch-action:none;overflow:hidden}
 #padDot{position:absolute;width:92px;height:92px;margin:-46px;border-radius:50%;background:var(--ink);border:8px solid var(--bg);pointer-events:none}
 #padBomb{height:84px;font-size:24px;background:var(--coin);color:#3a1d00;font-weight:800;box-shadow:none}
+#padChar{background:var(--panel);border-radius:20px;padding:8px 12px 10px}#padChar b{display:block;margin-bottom:6px}
+#padCharL{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#padCharL button{padding:4px;display:grid;justify-items:center;font-size:16px;gap:0;border-radius:16px}#padCharL canvas{width:100%;max-width:64px}
 #padSet{background:var(--panel);border-radius:20px;padding:8px 14px}
 #padSet .go{width:100%;font-size:24px}
 #padPick{flex:1;overflow:auto;touch-action:pan-y;display:grid;gap:10px;align-content:start}
@@ -159,6 +161,7 @@ button.pet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 12px
 <form id="enter" class="full" hidden><h2>Nhập mã trên tivi</h2><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Mã phòng 4 số"><button class="go">Vào chơi</button><p id="enterMsg" role="status"></p></form>
 <section id="pad" class="full" hidden>
   <div id="padTop"><canvas width="96" height="96"></canvas><span id="padInfo"></span><button id="padPause">Dừng</button></div>
+  <div id="padChar" hidden><b>Chọn nhân vật</b><div id="padCharL"></div></div>
   <div id="padSet" hidden><div class="set" id="pLv"><b>Bàn</b></div><div class="set" id="pMath"><b>Toán</b></div><div class="set" id="pEase"><b>Độ khó</b></div><button class="go" id="padGo">Bắt đầu</button></div>
   <div id="padShop" hidden><div class="row"><button class="go" id="padReady">Xong, sẵn sàng</button></div><button id="padBud" class="pet"></button><div class="shop" id="padList"></div></div>
   <div id="padPick" hidden><h2>Chọn bạn thú đầu tiên</h2><p>Bạn ấy bay cạnh tàu và sẽ tiến hóa.</p><div class="pick" id="padPickL"></div></div>
@@ -528,7 +531,7 @@ const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){}};
 const inClaude=/claude/.test(location.hostname)||'claude' in window;
 if(inClaude){$('bTv').hidden=$('bPad').hidden=true;$('bSolo').className='go';$('bSolo').textContent='Chơi';$('menuNote').textContent='Bản này chơi 1 người. Chơi nhiều người trên tivi cần mở bản đặt trên web.'}
 const leader=()=>G.players.find(p=>p&&!p.lost);
-function tell(){if(G.mode!=='tv')return;const L=leader();for(const p of live())send(p.conn,{t:'st',lead:p===L,phase:G.phase,win:!!G.win,level:G.level,hearts:p.hearts,score:p.score,down:p.down,bombs:p.bombs,ready:p.ready,d:p.d,set:G.set})}
+function tell(){if(G.mode!=='tv')return;const L=leader();for(const p of live())send(p.conn,{t:'st',lead:p===L,phase:G.phase,win:!!G.win,level:G.level,hearts:p.hearts,score:p.score,down:p.down,bombs:p.bombs,ready:p.ready,d:p.d,set:G.set,taken:G.players.map(q=>q?1:0)})}
 $('bTv').onclick=async()=>{
   wake();G.mode='tv';loadSave();fit();$('menu').hidden=true;setPhase('lobby');try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
   const fail=m=>{$('qr').textContent=m};
@@ -561,12 +564,13 @@ function hear(c,m){
   p.seen=performance.now();if(p.lost){p.lost=false;p.safe=2;refresh()}
   if(m.t==='m'&&m.n>p.seq&&Number.isFinite(m.x)&&Number.isFinite(m.y)){p.seq=m.n;p.tx=clamp(m.x,0,1);p.ty=clamp(m.y,0,1)}
   if(m.t==='cmd'){const L=leader()===p;
+    if(m.c==='seat'&&G.phase==='lobby'&&[0,1,2,3].includes(m.v)&&!G.players[m.v]){const{conn,id}=p;G.players[p.slot]=null;const q=newPlayer(m.v,{conn,id});snd('item');send(conn,{t:'ok',slot:q.slot,x:q.tx,y:q.ty});refresh();return}
     if(m.c==='pause'&&G.phase==='play')setPhase('pause');if(m.c==='bomb')bomb(p);if(m.c==='buy')buy(p,m.v);if(m.c==='bud')nextBud(p);if(m.c==='pet')pickPet(p,m.v);
     if(m.c==='ready'&&G.phase==='shop'){p.ready=!p.ready;refresh();allReady()}
     if(m.c==='go'&&L){if(G.phase==='lobby')startGame();else if(G.phase==='pause'||G.phase==='end')again()}
     if(['lv','math','ease'].includes(m.c)&&L)setOpt(m.c,m.v)}
 }
-setInterval(()=>{if(G.mode!=='tv')return;const t=performance.now();for(const p of live())if(!p.lost&&t-p.seen>4000)gone(p.conn);tell()},400);
+setInterval(()=>{if(G.mode!=='tv')return;const t=performance.now();for(const p of live())if(!p.lost&&t-p.seen>10000)gone(p.conn);tell()},400);
 
 /* ---------- Điện thoại làm tay cầm ---------- */
 const P={conn:null,x:.5,y:.7,n:0,slot:-1,dirty:false,seen:0};
@@ -577,7 +581,7 @@ $('enter').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim();if(/
 async function joinRoom(code){$('enterMsg').textContent='Đang nối với tivi…';P.code=code;try{await needPeer()}catch(e){$('enterMsg').textContent='Không tải được phần kết nối. Kiểm tra mạng.';return}dial()}
 function dial(){
   clearTimeout(P.retry);if(P.peer)P.peer.destroy();const peer=P.peer=new Peer();
-  peer.on('open',()=>{const c=P.conn=peer.connect(PRE+P.code,{reliable:false,serialization:'json'});c.on('open',()=>{P.seen=performance.now();send(c,{t:'hi',id:myId})});c.on('data',padHear);c.on('close',()=>{if(P.peer===peer)lostTv()})});
+  peer.on('open',()=>{const c=P.conn=peer.connect(PRE+P.code,{reliable:true,serialization:'json'});c.on('open',()=>{P.seen=performance.now();send(c,{t:'hi',id:myId})});c.on('data',padHear);c.on('close',()=>{if(P.peer===peer)lostTv()})});
   peer.on('error',e=>{if(P.peer!==peer)return;const no=e.type==='peer-unavailable';$('enterMsg').textContent=no?'Không thấy phòng này. Xem lại mã trên tivi nhé.':'Chưa nối được, đang thử lại…';lostTv(no&&P.slot<0)});
 }
 function lostTv(stop){P.conn=null;if(P.slot>=0)$('padMsg').textContent='Mất kết nối với tivi, đang nối lại…';clearTimeout(P.retry);if(!stop)P.retry=setTimeout(dial,2500)}
@@ -590,6 +594,7 @@ function padHear(m){
   if(m.t==='st'&&P.slot>=0){const play=m.phase==='play',shop=m.phase==='shop',lob=m.phase==='lobby';
     $('padInfo').textContent=TEAM[P.slot].n+(play?`  ${'♥'.repeat(Math.max(0,m.hearts))}`:'')+`  ${m.d.coins} tiền`;
     $('padPause').hidden=$('padBomb').hidden=!play;$('padBomb').textContent='Bom sao: '+m.bombs;$('padBomb').disabled=m.bombs<1;
+    $('padChar').hidden=!lob;if(lob){const L=$('padCharL');if(!L.children.length)TEAM.forEach((t,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');b.type='button';c.width=c.height=96;c.getContext('2d').drawImage(face(i),0,0);b.append(c,t.n);b.onclick=()=>cmd('seat',i);L.append(b)});[...L.children].forEach((b,i)=>{const me=i===P.slot;b.setAttribute('aria-pressed',me);b.disabled=!me&&!!(m.taken||[])[i]})}
     const pick=!m.d.st&&lob;$('padPick').hidden=!pick;if(pick)petPick($('padPickL'),id=>cmd('pet',id));$('padSet').hidden=!m.lead||play||shop||pick;$('pLv').hidden=$('pMath').hidden=$('pEase').hidden=!lob;$('padShop').hidden=!shop;$('padArea').hidden=shop||pick;
     if(shop){shopList($('padList'),m.d,k=>cmd('buy',k));$('padReady').textContent=m.ready?'Chờ các bạn… (bấm để mua thêm)':'Xong, sẵn sàng';petCard($('padBud'),m.d,m.level)}
     if(lob){$('pLv').querySelector('output').textContent=lvText(m.level);mark('pMath',m.set.math);mark('pEase',m.set.ease)}
@@ -603,9 +608,9 @@ area.addEventListener('pointerdown',e=>{if(drg)return;drg=[e.pointerId,e.clientX
 area.addEventListener('pointermove',e=>{if(!drg||drg[0]!==e.pointerId)return;const s=Math.min(innerWidth,460);P.x=clamp(P.x+(e.clientX-drg[1])/s*1.45,0,1);P.y=clamp(P.y+(e.clientY-drg[2])/s*2.2,0,1);drg=[drg[0],e.clientX,e.clientY];P.dirty=true;dotAt(e)});
 for(const t of['pointerup','pointercancel'])area.addEventListener(t,e=>{if(drg&&drg[0]===e.pointerId){drg=null;dot.hidden=true}});
 document.addEventListener('touchmove',e=>{if((G.mode==='pad'&&!e.target.closest('#padShop,#padPick'))||G.phase==='play')e.preventDefault()},{passive:false});
-let beat=0;setInterval(()=>{if(G.mode!=='pad'||P.slot<0)return;const t=performance.now();if(P.dirty||t-beat>500){P.dirty=false;beat=t;send(P.conn,{t:'m',n:++P.n,x:P.x,y:P.y})}if(P.conn&&P.conn.open&&t-P.seen>5000)lostTv()},33);
+let beat=0;setInterval(()=>{if(G.mode!=='pad'||P.slot<0)return;const t=performance.now();if(P.dirty||t-beat>500){P.dirty=false;beat=t;send(P.conn,{t:'m',n:++P.n,x:P.x,y:P.y})}if(P.conn&&P.conn.open&&t-P.seen>9000)lostTv()},33);
 let lock=null;async function lockOn(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.mode==='pad'&&P.slot>=0){lockOn();if(!P.conn||!P.conn.open||performance.now()-P.seen>3000)dial()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.mode==='pad'&&P.slot>=0){lockOn();if(!P.conn||!P.conn.open||performance.now()-P.seen>6000)dial()}});
 
 S=fresh();fit();
 for(const b of $('menu').querySelectorAll('button'))b.disabled=true;const noteT=$('menuNote').textContent;$('menuNote').textContent='Đang tải hình…';
