@@ -43,6 +43,7 @@ body.play #cv{object-fit:contain}
 <main id="menu" class="full">
   <h1>Biệt đội<br>săn thú</h1>
   <div><button id="bTv" class="go">Mở trên tivi</button><button id="bPad">Dùng làm tay cầm</button><button id="bSolo">Chơi trên máy này</button></div>
+  <button id="bWipe" style="margin-top:10px;font-size:15px;opacity:.75;background:none;border:1px solid currentColor">Xóa hết, chơi lại từ bàn 1</button>
   <p id="menuNote">Tivi là màn hình chung, mỗi bạn cầm một điện thoại. Tối đa 4 bạn.</p>
   <small style="opacity:.55;font-size:13px">Bản 24/12 tối</small>
 </main>
@@ -688,6 +689,8 @@ const P={conn:null,x:.5,y:.7,n:0,slot:-1,dirty:false,seen:0};
 let myId;try{myId=localStorage.getItem('br-id');if(!myId)localStorage.setItem('br-id',myId=Math.random().toString(36).slice(2)+Date.now())}catch(e){}myId=myId||Math.random().toString(36).slice(2);
 function padMode(){G.mode='pad';document.body.classList.add('pad');$('menu').hidden=true;$('enter').hidden=false;$('cv').hidden=true}
 $('bPad').onclick=()=>{padMode();$('codeIn').focus()};
+let wipeT=0;$('bWipe').onclick=()=>{const b=$('bWipe');if(!wipeT){b.textContent='Bấm lần nữa để xóa hết tàu, tiền, bạn thú';wipeT=setTimeout(()=>{wipeT=0;b.textContent='Xóa hết, chơi lại từ bàn 1'},4000);return}
+  clearTimeout(wipeT);try{for(const k of Object.keys(localStorage))if(/^saobang-|^bd-rs$/.test(k))localStorage.removeItem(k)}catch(e){}b.textContent='Đã xóa, đang mở lại…';setTimeout(()=>location.href=location.pathname,400)};
 $('bHome').onclick=()=>{location.href=location.pathname};
 $('enter').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim();if(/^\d{4}$/.test(c))joinRoom(c);else $('enterMsg').textContent='Mã gồm 4 số trên tivi'};
 async function joinRoom(code){$('enterMsg').textContent='Đang nối với tivi…';P.code=code;try{await needPeer()}catch(e){$('enterMsg').textContent='Không tải được phần kết nối. Kiểm tra mạng.';return}dial()}
