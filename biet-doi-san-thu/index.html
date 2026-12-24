@@ -630,10 +630,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.mode===
 
 S=fresh();fit();
 for(const b of $('menu').querySelectorAll('button'))b.disabled=true;const noteT=$('menuNote').textContent;$('menuNote').textContent='Đang tải hình…';
+/* Vẽ sẵn toàn bộ hình của cả 30 bàn trước khi chơi (chia nhỏ để màn hình không đứng), xong mới mở nút */
+function warmAll(prog){
+  const job=[];for(let w=0;w<6;w++)for(const k of['s','m','b'])for(const h of[0,1])job.push(()=>foeArt(w,k,h));
+  for(let L=1;L<=LEVELS;L++){for(const h of[0,1])job.push(()=>bossArt(L,h));job.push(()=>art(bossKey(L),112))}
+  for(const k of['bu6','bu7'])job.push(()=>art(k,200*numZ()));for(const k of[0,1])for(const h of[0,1])job.push(()=>rockArt(k,h));
+  job.push(()=>{goo(0);goo(1);rocket();for(const k in itemArt)itemArt[k]();for(const [k] of ITEMS)icon(k)});
+  for(let i=0;i<4;i++)job.push(()=>{for(let t=0;t<3;t++)ship(i,t);face(i);shot(i,0);shot(i,1)});
+  for(const id in START)for(const k of START[id].k)job.push(()=>{art(k,112);for(const z of[66,82,98])art(k,z)});
+  for(let w=0;w<6;w++)job.push(()=>PIC['bg'+w].decode&&PIC['bg'+w].decode().catch(()=>{}));
+  let i=0;return new Promise(ok=>{(function step(){const t=performance.now();while(i<job.length&&performance.now()-t<25){try{job[i]()}catch(e){}i++}prog(i/job.length);if(i<job.length)setTimeout(step,0);else ok()})()});
+}
 loading.then(()=>{
-  for(const b of $('menu').querySelectorAll('button'))b.disabled=false;$('menuNote').textContent=noteT;
-  const h=location.hash.slice(1);if(/^\d{4}$/.test(h)&&!inClaude){padMode();$('codeIn').value=h;joinRoom(h)}
   requestAnimationFrame(frame);
+  const h=location.hash.slice(1);if(/^\d{4}$/.test(h)&&!inClaude){for(const b of $('menu').querySelectorAll('button'))b.disabled=false;$('menuNote').textContent=noteT;padMode();$('codeIn').value=h;joinRoom(h);return}
+  return warmAll(k=>$('menuNote').textContent='Đang chuẩn bị hình cho cả 30 bàn… '+Math.round(k*100)+'%').then(()=>{for(const b of $('menu').querySelectorAll('button'))b.disabled=false;$('menuNote').textContent=noteT});
 }).catch(()=>$('menuNote').textContent='Không tải được hình. Kiểm tra mạng rồi mở lại trang.');
 window.BR={G,P,startGame,tick,newPlayer,buy,setPhase,STEP,get S(){return S},ITEMS,cost};
 }
