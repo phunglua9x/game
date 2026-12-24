@@ -237,10 +237,12 @@ const rocket=()=>art('it7',46,0,-.66);
 const ICONS={gun:'it3',rate:'it4',hull:'it5',shield:'it6',missile:'it7',buddy:'w03',magnet:'it8',bomb:'it9'};
 const icon=k=>sprite('ic'+k,72,72,g=>{const a=art(ICONS[k],64),z=Math.min(1,70/Math.max(a.width,a.height));g.drawImage(a,-a.width*z/2,-a.height*z/2,a.width*z,a.height*z)});
 let bgKey='',bgCv=null;
+/* RS: độ nét khi vẽ. Máy yếu (tivi) tự giảm xuống 0.75 rồi 0.6 cho mượt */
+let RS=1;try{RS=clamp(+localStorage.getItem('bd-rs')||1,.6,1)}catch(e){}
 function backdrop(w){
-  const key=w+'_'+W+'_'+H;if(bgKey===key)return bgCv;bgKey=key;bgCv=bgCv||document.createElement('canvas');bgCv.width=W;bgCv.height=H;const g=bgCv.getContext('2d'),p=PIC['bg'+w],z=Math.max(W/p.width,H/p.height);
-  g.drawImage(p,(W-p.width*z)/2,(H-p.height*z)/2,p.width*z,p.height*z);
-  const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(16,8,38,.22)');q.addColorStop(1,'rgba(16,8,38,.55)');g.fillStyle=q;g.fillRect(0,0,W,H);return bgCv;
+  const bw=cv.width,bh=cv.height,key=w+'_'+bw+'_'+bh;if(bgKey===key)return bgCv;bgKey=key;bgCv=bgCv||document.createElement('canvas');bgCv.width=bw;bgCv.height=bh;const g=bgCv.getContext('2d'),p=PIC['bg'+w],z=Math.max(bw/p.width,bh/p.height);
+  g.drawImage(p,(bw-p.width*z)/2,(bh-p.height*z)/2,p.width*z,p.height*z);
+  const q=g.createLinearGradient(0,0,0,bh);q.addColorStop(0,'rgba(16,8,38,.22)');q.addColorStop(1,'rgba(16,8,38,.55)');g.fillStyle=q;g.fillRect(0,0,bw,bh);return bgCv;
 }
 const put2=(s,x,y,sx,sy,r=0)=>{X.save();X.translate(x,y);if(r)X.rotate(r);X.scale(sx,sy);X.drawImage(s,-s.width/2,-s.height/2);X.restore()};
 const put=(s,x,y,k=1,r=0)=>{if(k===1&&!r)X.drawImage(s,x-s.width/2|0,y-s.height/2|0);else{X.save();X.translate(x,y);X.rotate(r);X.scale(k,k);X.drawImage(s,-s.width/2,-s.height/2);X.restore()}};
@@ -370,7 +372,7 @@ function bossAct(f,dt){
 function tick(dt){
   const ps=live(),mul=1+.1*(G.level-1);G.flash=Math.max(0,G.flash-dt);
   for(const p of ps){
-    const k=1-Math.exp(-dt*20);p.x+=(60+p.tx*(W-120)-p.x)*k;p.y+=(H-330+p.ty*170-p.y)*k;p.safe-=dt;p.sh-=dt;if(p.down||p.lost)continue;
+    const k=1-Math.exp(-dt*30);p.x+=(60+p.tx*(W-120)-p.x)*k;p.y+=(H-330+p.ty*170-p.y)*k;p.safe-=dt;p.sh-=dt;if(p.down||p.lost)continue;
     const g=lv(p,'gun'),n=[1,2,2,3,3,4][g]+p.pow;
     if((p.cool-=dt)<=0){p.cool=.2*(1-.08*lv(p,'rate'));for(let i=0;i<n;i++)G.shots.push({x:p.x+(i-(n-1)/2)*17,y:p.y-60,vx:(i-(n-1)/2)*34,d:[1,1,1.3,1.3,1.7,2][g]*mul,n,p});snd('shot')}
     if(G.q)continue;
@@ -414,7 +416,7 @@ function tick(dt){
 const stars=Array.from({length:60},()=>[Math.random(),Math.random(),rnd(.3,1)]);
 function draw(dt){
   const T=performance.now()/1000,menu=G.phase==='menu'||G.phase==='lobby'||G.phase==='shop',w=world();
-  X.drawImage(backdrop(w),0,0);X.fillStyle='#fff6ea';for(const [x,y,z] of stars){X.globalAlpha=z*.45;X.fillRect(x*W,((y+T*z*.09)%1)*H,z*2.2,z*8)}X.globalAlpha=1;
+  X.setTransform(1,0,0,1,0,0);X.drawImage(backdrop(w),0,0);X.setTransform(RS,0,0,RS,0,0);X.fillStyle='#fff6ea';for(const [x,y,z] of stars){X.globalAlpha=z*.45;X.fillRect(x*W,((y+T*z*.09)%1)*H,z*2.2,z*8)}X.globalAlpha=1;
   if(menu){if(G.phase!=='shop'){const tl=H>W,b=Math.sin(T*1.6)*10;
       if(tl){put(bossArt(10),W*.2,H*.085+b*.5,.6);put(bossArt(30),W*.8,H*.085-b*.5,.6)}else{put(bossArt(10),W*.12,H*.36+b,1.1);put(bossArt(30),W*.88,H*.36-b,1.1)}
       TEAM.forEach((_,i)=>{const x=W*(i+.5)/4,y=H*.86+Math.sin(T*2+i)*8;flame(x,y,T);put(ship(i,2),x,y,tl?1.05:1.15)})}return}
@@ -447,11 +449,14 @@ function draw(dt){
 }
 function flame(x,y,T){const k=1+Math.sin(T*40+x)*.25;for(const s of[-10,10]){ell(X,x+s,y+66,7,18*k,'#ff7a3d');ell(X,x+s,y+62,4,10*k,'#fff1a8')}}
 let last=performance.now();
-function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(G.mode!=='pad'){if(G.phase==='play'){keys(dt);tick(dt)}if(G.phase!=='shop'||G.mode==='tv'||!frame.s)draw(G.phase==='pause'?0:dt)}frame.s=G.phase==='shop';requestAnimationFrame(frame)}
+let ema=16,slowT=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(G.phase==='play'&&G.mode!=='pad'){ema=ema*.94+dt*60;slowT=Math.max(0,slowT+(ema>21?dt:-dt*.5));if(slowT>2&&RS>.6){RS=RS>.8?.75:.6;slowT=0;ema=16;try{localStorage.setItem('bd-rs',RS)}catch(e){}fit()}}
+  if(G.mode!=='pad'){if(G.phase==='play'){keys(dt);tick(dt)}if(G.phase!=='shop'||G.mode==='tv'||!frame.s)draw(G.phase==='pause'?0:dt)}frame.s=G.phase==='shop';requestAnimationFrame(frame)}
 /* Game luôn chơi màn ngang như tivi. Điện thoại cầm dọc thì hiện nhắc xoay ngang */
 function fit(){
   const a=innerWidth/innerHeight,tall=false,w=tall?720:clamp(Math.round(720*a),1100,1680),h=tall?clamp(Math.round(720/a),960,1600):720,flip=(H>W)!==tall;
-  if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;if(flip&&(G.phase==='play'||G.phase==='pause')){clear();G.step=Math.max(-1,G.step-1);G.wait=1.2;G.banner=null;for(const p of live())p.safe=3}}frame.s=false}
+  const cw=Math.round(w*RS),ch=Math.round(h*RS);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}if(w!==W||h!==H){W=w;H=h;if(flip&&(G.phase==='play'||G.phase==='pause')){clear();G.step=Math.max(-1,G.step-1);G.wait=1.2;G.banner=null;for(const p of live())p.safe=3}}frame.s=false}
 addEventListener('resize',fit);
 /* ---------- Giao diện ---------- */
 function options(box,list,key,cb){for(const [v,l] of list){const b=document.createElement('button');b.type='button';b.textContent=l;b.dataset.v=v;b.onclick=()=>cb(key,v);$(box).append(b)}}
