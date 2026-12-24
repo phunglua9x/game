@@ -147,6 +147,7 @@ button.pet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 12px
 #padTop canvas{width:58px;height:58px;flex:none}
 #padTop span{flex:1}
 #padArea{flex:1;border-radius:30px;background:var(--c);color:#1b0f2e;display:grid;place-content:center;text-align:center;font-size:24px;padding:20px;position:relative;touch-action:none;overflow:hidden}
+#padNet{position:absolute;left:0;right:0;bottom:8px;font-size:13px;opacity:.7;pointer-events:none}
 #padDot{position:absolute;width:92px;height:92px;margin:-46px;border-radius:50%;background:var(--ink);border:8px solid var(--bg);pointer-events:none}
 #padBomb{height:84px;font-size:24px;background:var(--coin);color:#3a1d00;font-weight:800;box-shadow:none}
 #padChar{background:var(--panel);border-radius:20px;padding:8px 12px 10px}#padChar b{display:block;margin-bottom:6px}
@@ -165,7 +166,7 @@ button.pet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 12px
   <div id="padSet" hidden><div class="set" id="pLv"><b>Bàn</b></div><div class="set" id="pMath"><b>Toán</b></div><div class="set" id="pEase"><b>Độ khó</b></div><button class="go" id="padGo">Bắt đầu</button></div>
   <div id="padShop" hidden><div class="row"><button class="go" id="padReady">Xong, sẵn sàng</button></div><button id="padBud" class="pet"></button><div class="shop" id="padList"></div></div>
   <div id="padPick" hidden><h2>Chọn bạn thú đầu tiên</h2><p>Bạn ấy bay cạnh tàu và sẽ tiến hóa.</p><div class="pick" id="padPickL"></div></div>
-  <div id="padArea"><span id="padMsg"></span><i id="padDot" hidden></i></div>
+  <div id="padArea"><span id="padMsg"></span><i id="padDot" hidden></i><small id="padNet"></small></div>
   <button id="padBomb" hidden></button>
 </section>
 <script>
@@ -586,10 +587,12 @@ $('enter').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim();if(/
 async function joinRoom(code){$('enterMsg').textContent='Đang nối với tivi…';P.code=code;try{await needPeer()}catch(e){$('enterMsg').textContent='Không tải được phần kết nối. Kiểm tra mạng.';return}dial()}
 function dial(){
   clearTimeout(P.retry);if(P.peer)P.peer.destroy();const peer=P.peer=new Peer();
-  peer.on('open',()=>{const c=P.conn=peer.connect(PRE+P.code,{reliable:true,serialization:'json'});c.on('open',()=>{P.seen=performance.now();send(c,{t:'hi',id:myId})});c.on('data',padHear);c.on('close',()=>{if(P.peer===peer)lostTv()})});
-  peer.on('error',e=>{if(P.peer!==peer)return;const no=e.type==='peer-unavailable';$('enterMsg').textContent=no?'Không thấy phòng này. Xem lại mã trên tivi nhé.':'Chưa nối được, đang thử lại…';lostTv(no&&P.slot<0)});
+  peer.on('open',()=>{const c=P.conn=peer.connect(PRE+P.code,{reliable:true,serialization:'json'});c.on('open',()=>{P.seen=performance.now();send(c,{t:'hi',id:myId})});c.on('data',padHear);c.on('close',()=>{if(P.peer===peer&&P.conn===c)lostTv(0,'đóng')})});
+  /* Rớt máy chủ hẹn gặp không làm đứt đường nối với tivi: giữ nguyên, chỉ nối lại máy chủ */
+  peer.on('disconnected',()=>{if(P.peer===peer&&!peer.destroyed)setTimeout(()=>{if(P.peer===peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{if(P.peer!==peer)return;if(P.conn&&P.conn.open&&P.slot>=0)return;const no=e.type==='peer-unavailable';$('enterMsg').textContent=no?'Không thấy phòng này. Xem lại mã trên tivi nhé.':'Chưa nối được, đang thử lại…';lostTv(no&&P.slot<0,e.type)});
 }
-function lostTv(stop){P.conn=null;if(P.slot>=0)$('padMsg').textContent='Mất kết nối với tivi, đang nối lại…';clearTimeout(P.retry);if(!stop)P.retry=setTimeout(dial,2500)}
+function lostTv(stop,why){P.re=(P.re|0)+1;P.why=why||'';P.conn=null;if(P.slot>=0)$('padMsg').textContent='Mất kết nối với tivi, đang nối lại…';clearTimeout(P.retry);if(!stop)P.retry=setTimeout(dial,2500)}
 const cmd=(c,v)=>send(P.conn,{t:'cmd',c,v});let drg=null;
 function padHear(m){
   if(!m)return;P.seen=performance.now();
@@ -613,7 +616,12 @@ area.addEventListener('pointerdown',e=>{if(drg)return;drg=[e.pointerId,e.clientX
 area.addEventListener('pointermove',e=>{if(!drg||drg[0]!==e.pointerId)return;const s=Math.min(innerWidth,460);P.x=clamp(P.x+(e.clientX-drg[1])/s*1.45,0,1);P.y=clamp(P.y+(e.clientY-drg[2])/s*2.2,0,1);drg=[drg[0],e.clientX,e.clientY];P.dirty=true;dotAt(e)});
 for(const t of['pointerup','pointercancel'])area.addEventListener(t,e=>{if(drg&&drg[0]===e.pointerId){drg=null;dot.hidden=true}});
 document.addEventListener('touchmove',e=>{if((G.mode==='pad'&&!e.target.closest('#padShop,#padPick'))||G.phase==='play')e.preventDefault()},{passive:false});
-let beat=0;setInterval(()=>{if(G.mode!=='pad'||P.slot<0)return;const t=performance.now();if(P.dirty||t-beat>500){P.dirty=false;beat=t;send(P.conn,{t:'m',n:++P.n,x:P.x,y:P.y})}if(P.conn&&P.conn.open&&t-P.seen>9000)lostTv()},33);
+let beat=0;setInterval(()=>{if(G.mode!=='pad'||P.slot<0)return;const t=performance.now();if(P.dirty||t-beat>500){P.dirty=false;beat=t;send(P.conn,{t:'m',n:++P.n,x:P.x,y:P.y})}if(P.conn&&P.conn.open&&t-P.seen>9000)lostTv(0,'tivi im lặng')},33);
+/* Dòng nhỏ dưới tay cầm: đường nối, độ trễ, số lần nối lại */
+setInterval(async()=>{if(G.mode!=='pad'||P.slot<0)return;let t='';const pc=P.conn&&P.conn.peerConnection;
+  if(pc&&pc.getStats)try{const r=await pc.getStats();let pair=null;r.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pair=r.get(x.selectedCandidatePairId)});if(!pair)r.forEach(x=>{if(x.type==='candidate-pair'&&x.state==='succeeded'&&(x.nominated||x.selected))pair=x});
+    if(pair){const l=r.get(pair.localCandidateId),m=r.get(pair.remoteCandidateId),k=[l&&l.candidateType,m&&m.candidateType];t=(k.includes('relay')?'Nối qua máy chủ':k.includes('srflx')||k.includes('prflx')?'Nối qua mạng ngoài':'Nối trực tiếp')+(pair.currentRoundTripTime?' · '+Math.round(pair.currentRoundTripTime*1000)+' ms':'')}}catch(e){}
+  if(P.re)t+=(t?' · ':'')+'nối lại '+P.re+' lần'+(P.why?' ('+P.why+')':'');$('padNet').textContent=t},2000);
 let lock=null;async function lockOn(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.mode==='pad'&&P.slot>=0){lockOn();if(!P.conn||!P.conn.open||performance.now()-P.seen>6000)dial()}});
 
