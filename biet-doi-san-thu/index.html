@@ -275,11 +275,24 @@ const live=()=>G.players.filter(p=>p),up=()=>live().filter(p=>!p.down&&!p.lost),
 const lv=(p,k)=>p.d.up[k]|0,maxH=p=>(easy()?5:3)+lv(p,'hull'),world=()=>(G.level-1)/5|0;
 
 let S;const skey=()=>'saobang-'+G.mode;
-const fresh=()=>({max:1,album:[],slots:[]});
-function loadSave(){S=fresh();try{const j=JSON.parse(localStorage.getItem(skey()));if(j&&Array.isArray(j.album)&&Array.isArray(j.slots))S={max:clamp(j.max|0,1,LEVELS),album:j.album,slots:j.slots}}catch(e){}G.level=S.max}
+const fresh=()=>({max:1,album:[],slots:[],who:{}});
+function loadSave(){S=fresh();try{const j=JSON.parse(localStorage.getItem(skey()));if(j&&Array.isArray(j.album)&&Array.isArray(j.slots))S={max:clamp(j.max|0,1,LEVELS),album:j.album,slots:j.slots,who:j.who&&typeof j.who==='object'?j.who:{}}}catch(e){}G.level=S.max}
 function save(){try{localStorage.setItem(skey(),JSON.stringify(S))}catch(e){}}
+/* Tàu, tiền, bạn thú lưu theo từng điện thoại (không theo ghế), nên đổi nhân vật hay vào lại vẫn giữ tàu */
+const upSum=d=>Object.values(d.up||{}).reduce((a,b)=>a+(b|0),0);
+function saveFor(slot,id){
+  if(!id){return S.slots[slot]=S.slots[slot]||{up:{},coins:70*(S.max-1),bud:0,st:0,bx:{}}}
+  const k=S.who[id];if(Number.isInteger(k)&&S.slots[k])return S.slots[k];
+  const owned=new Set(Object.values(S.who)),freeI=S.slots.map((x,i)=>x&&!owned.has(i)?i:-1).filter(i=>i>=0);
+  let i=freeI.includes(slot)?slot:freeI.sort((a,b)=>upSum(S.slots[b])-upSum(S.slots[a]))[0];
+  if(i===undefined){const best=S.slots.filter(Boolean).sort((a,b)=>upSum(b)-upSum(a))[0];let d;
+    if(best&&upSum(best))d={up:{...best.up},coins:40,bud:0,st:0,bx:{}};
+    else{const n=Math.min(5,(S.max-1)/4|0);d={up:n?{gun:n,rate:n,hull:n}:{},coins:Math.max(40,70*(S.max-1)-n*120),bud:0,st:0,bx:{}}}
+    i=S.slots.length;S.slots.push(d)}
+  S.who[id]=i;save();return S.slots[i];
+}
 function newPlayer(slot,extra){
-  const d=S.slots[slot]=S.slots[slot]||{up:{},coins:70*(S.max-1),bud:0,st:0,bx:{}},px=(slot+.5)/4;
+  const d=saveFor(slot,extra&&extra.id),px=(slot+.5)/4;
   d.bx=d.bx||{};if(!START[d.st])d.st=0;const p=G.players[slot]={slot,d,x:px*W,y:H-150,tx:px,ty:.7,hearts:5,pow:0,score:0,cool:0,mis:2,bc:0,safe:2,sh:0,bombs:1,down:false,resc:0,lost:false,ready:false,seq:-1,...extra};
   p.hearts=maxH(p);p.bombs=1+lv(p,'bomb');return p;
 }
@@ -604,13 +617,13 @@ $('bShop0').onclick=$('bToShop').onclick=()=>{G.shopT='Xưởng tàu';G.win=fals
 $('bLobby').onclick=$('bShopL').onclick=()=>{clear();G.win=false;G.players.forEach((p,i)=>{if(p&&p.lost)G.players[i]=null});setPhase('lobby')};
 $('bBud').onclick=()=>nextBud(solo);
 $('bSnd').onclick=()=>{music=!music;$('bSnd').textContent=music?'Tắt nhạc':'Bật nhạc'};
-let sure=0;$('bNew').onclick=()=>{const b=$('bNew');if(!sure){b.textContent='Bấm lần nữa để xóa hết';sure=setTimeout(()=>{sure=0;b.textContent='Chơi mới từ đầu'},3000);return}clearTimeout(sure);sure=0;b.textContent='Chơi mới từ đầu';S=fresh();G.level=1;for(const p of live()){p.d=S.slots[p.slot]={up:{},coins:0,bud:0,st:0,bx:{}};p.score=0}save();refresh()};
+let sure=0;$('bNew').onclick=()=>{const b=$('bNew');if(!sure){b.textContent='Bấm lần nữa để xóa hết';sure=setTimeout(()=>{sure=0;b.textContent='Chơi mới từ đầu'},3000);return}clearTimeout(sure);sure=0;b.textContent='Chơi mới từ đầu';S=fresh();G.level=1;for(const p of live()){p.d=S.slots[p.slot]={up:{},coins:0,bud:0,st:0,bx:{}};if(p.id)S.who[p.id]=p.slot;p.score=0}save();refresh()};
 $('bAlbum').onclick=()=>{$('albumT').textContent=`Sổ quái thú ${S.album.length}/${LEVELS}`;$('albumG').replaceChildren(...NAMES.map((n,i)=>{const d=document.createElement('div'),c=document.createElement('canvas'),ok=S.album.includes(i+1);c.width=126;c.height=120;const g=c.getContext('2d');{const a=art(bossKey(i+1),112),z=Math.min(1,124/a.width,118/a.height);g.drawImage(a,63-a.width*z/2,60-a.height*z/2,a.width*z,a.height*z)}if(!ok)d.className='no';d.append(c,document.createElement('br'),ok?n:'Bàn '+(i+1));return d}));$('album').hidden=false;$('bSnd').hidden=true;$('bAlbumX').focus()};
 $('bAlbumX').onclick=()=>{$('album').hidden=true;$('bSnd').hidden=false};
 
 /* ---------- Chơi trên máy này ---------- */
 let solo=null;const held={};
-$('bSolo').onclick=()=>{wake();G.mode='solo';loadSave();fit();$('menu').hidden=true;solo=newPlayer(0,{local:true,tx:.5});$('lobby').classList.add('solo');$('lobbyT').textContent='Sẵn sàng cất cánh';setPhase('lobby')};
+$('bSolo').onclick=()=>{wake();G.mode='solo';loadSave();fit();$('menu').hidden=true;solo=newPlayer(0,{local:true,tx:.5,id:'solo'});$('lobby').classList.add('solo');$('lobbyT').textContent='Sẵn sàng cất cánh';setPhase('lobby')};
 $('bBomb').onclick=()=>bomb(solo);
 let drag=null;
 addEventListener('pointerdown',e=>{if(G.mode==='solo'&&G.phase==='play'&&e.target.tagName!=='BUTTON')drag=[e.pointerId,e.clientX,e.clientY]});
