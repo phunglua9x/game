@@ -168,7 +168,7 @@ function tv(cfg){
       if(!p){p=R.all().find(p=>p.id===id);
         if(p){if(p.conn&&p.conn!==c)try{p.conn.close&&p.conn.close()}catch(e){}Object.assign(p,{conn:c,lost:false})}
         else{const s=R.players.indexOf(null);if(s<0)return sendRaw(c,{t:'full'});
-          p=R.players[s]={slot:s,id,conn:c,lost:false,seq:++seq,color:COLORS[s],cname:CNAMES[s],name:'',av:AVS[s],score:0,wait:false};
+          p=R.players[s]={slot:s,id,conn:c,lost:false,seq:++seq,color:COLORS[s],cname:CNAMES[s],name:'',av:AVS[s%AVS.length],score:0,wait:false};
           if(R.phase==='game')p.wait=!(cfg.onJoin&&cfg.onJoin(p));sfx('pop')}}
       prof(p,m);p.seen=now();
       sendRaw(c,{t:'ok',slot:p.slot,color:p.color});sendRaw(c,{t:'view',v:R.phase==='game'?(p.wait?'wait':'game'):'lobby'});
