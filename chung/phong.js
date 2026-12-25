@@ -140,7 +140,7 @@ function tv(cfg){
       const S=$('seats');S.innerHTML='';const per=max>8?5:4;S.style.gridTemplateColumns=`repeat(${per},minmax(0,1fr))`;S.classList.toggle('many',max>8);const shown=Math.max(per,Math.min(max,Math.ceil((R.all().length+1)/per)*per));
       for(let i=0;i<shown;i++){const p=R.players[i];const d=el('div');d.style.setProperty('--c',COLORS[i]);
         if(p){d.append(el('b',{textContent:p.av}),p.name+(p===R.leader()?' ⭐':''));if(p.lost)d.className='lost'}else{d.className='off';d.append(el('b',{textContent:'＋'}),'Trống')}S.append(d)}
-      const O=$('tvOpts');O.innerHTML='';for(const d of cfg.opts||[])O.append(optRow(d,R.opts[d.k],setOpt));
+      const O=$('tvOpts');const ok=JSON.stringify(R.opts);if(O.dataset.k!==ok){O.dataset.k=ok;O.innerHTML='';for(const d of cfg.opts||[])O.append(optRow(d,R.opts[d.k],setOpt))}
       const n=R.live().length;$('tvStart').disabled=n<min;
       $('lobbyNote').textContent=n<min?(min>1?`Cần ít nhất ${min} người để chơi.`:'Quét mã trên điện thoại để vào phòng.'):'Đội trưởng (có ⭐) bấm Bắt đầu trên điện thoại, hoặc bấm nút dưới đây.';
     }
@@ -239,8 +239,8 @@ function pad(cfg){
     if(m.t==='pong'){const t=now(),r=t-m.a;P.off.push({r,o:m.b-(m.a+t)/2});if(P.off.length>12)P.off.shift();$('pNet').textContent=Math.round(best().r)+' ms';return}
     if(m.t==='view'){show(m.v);return}
     if(m.t==='lob'){P.lead=m.lead;P.color=m.color||P.color;top();
-      $('pLead').hidden=$('padStart').hidden=!m.lead||m.phase!=='lobby';const O=$('padOpts');O.innerHTML='';
-      if(m.lead)for(const d of m.defs||[])O.append(optRow(d,m.opts[d.k],(k,v)=>sendRaw(P.conn,{t:'opt',k,v})));
+      $('pLead').hidden=$('padStart').hidden=!m.lead||m.phase!=='lobby';const O=$('padOpts');const ok=JSON.stringify([m.lead,m.opts,(m.defs||[]).map(d=>d.k)]);
+      if(O.dataset.k!==ok){O.dataset.k=ok;O.innerHTML='';if(m.lead)for(const d of m.defs||[])O.append(optRow(d,m.opts[d.k],(k,v)=>sendRaw(P.conn,{t:'opt',k,v})))}
       $('padStart').disabled=m.n<m.min;
       $('pWait').textContent=m.lead?(m.n<m.min?`Cần ít nhất ${m.min} người.`:''):'Vào rồi! Chờ đội trưởng bấm Bắt đầu. Nhìn lên tivi nhé.';
       const rs=$('pRes');rs.hidden=!m.last;if(m.last){rs.innerHTML='';rs.append(el('b',{textContent:m.last.title||'Kết quả'}));const ol=el('ol');for(const r of m.last.rows||[])ol.append(el('li',{textContent:r}));rs.append(ol)}

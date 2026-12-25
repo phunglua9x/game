@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250200">
+<link rel="stylesheet" href="../chung/phong.css?v=12250204">
 <style>
 #ans{display:flex;flex-direction:column;gap:10px;height:100%}
 #qInfo{text-align:center;font-size:20px;font-weight:800;min-height:2.6em}
@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250200"></script>
+<script src="../chung/phong.js?v=12250204"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx,shuffle}=Phong;
@@ -205,7 +205,7 @@ function draw(){
         g.fillStyle='#2a1245';g.font=`800 ${Math.min(80,w*.8)}px "Baloo 2",sans-serif`;g.fillText(c,x,268)});
       g.fillStyle='#d3c3e6';g.font='600 30px "Baloo 2",sans-serif';g.fillText(`Từ có ${q.word.split(' ').length} tiếng`,640,360)}
     if(q.k==='dien'){g.fillStyle='#fff';g.font='800 34px "Baloo 2",sans-serif';g.fillText('Gợi ý: '+q.hint,640,120);g.font='800 130px "Baloo 2",sans-serif';g.fillStyle='#ffd24a';g.fillText(q.pat.split('').join(' '),640,300)}
-    if(rv){g.fillStyle='#6fe3a1';g.beginPath();g.roundRect(240,540,800,84,24);g.fill();g.fillStyle='#06331a';fitF(g,'Đáp án: '+rightText(q).toUpperCase(),760,52,26);g.fillText('Đáp án: '+rightText(q).toUpperCase(),640,598)}
+    if(rv){g.fillStyle='#6fe3a1';g.beginPath();g.roundRect(240,486,800,84,24);g.fill();g.fillStyle='#06331a';fitF(g,'Đáp án: '+rightText(q).toUpperCase(),760,52,26);g.fillText('Đáp án: '+rightText(q).toUpperCase(),640,544)}
     else if(G.phase==='q'){g.fillStyle='#d3c3e6';g.font='600 30px "Baloo 2",sans-serif';g.fillText('Gõ đáp án trên điện thoại rồi bấm Gửi. Không dấu cũng được.',640,q.k==='hinh'?560:470)}}
   /* thời gian và ai đã trả lời */
   if(G.phase==='q'){const f=clamp(1-(t-G.t0)/(G.qT*1000),0,1);g.fillStyle='rgba(255,255,255,.15)';g.fillRect(60,612,1160,14);g.fillStyle=f<.25?'#ff5a6e':'#6fe3a1';g.fillRect(60,612,1160*f,14)}
