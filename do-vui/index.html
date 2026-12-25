@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250204">
+<link rel="stylesheet" href="../chung/phong.css?v=12250206">
 <style>
 #ans{display:flex;flex-direction:column;gap:10px;height:100%}
 #qInfo{text-align:center;font-size:20px;font-weight:800;min-height:2.6em}
@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250204"></script>
+<script src="../chung/phong.js?v=12250206"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx,shuffle}=Phong;
@@ -206,7 +206,7 @@ function draw(){
       g.fillStyle='#d3c3e6';g.font='600 30px "Baloo 2",sans-serif';g.fillText(`Từ có ${q.word.split(' ').length} tiếng`,640,360)}
     if(q.k==='dien'){g.fillStyle='#fff';g.font='800 34px "Baloo 2",sans-serif';g.fillText('Gợi ý: '+q.hint,640,120);g.font='800 130px "Baloo 2",sans-serif';g.fillStyle='#ffd24a';g.fillText(q.pat.split('').join(' '),640,300)}
     if(rv){g.fillStyle='#6fe3a1';g.beginPath();g.roundRect(240,486,800,84,24);g.fill();g.fillStyle='#06331a';fitF(g,'Đáp án: '+rightText(q).toUpperCase(),760,52,26);g.fillText('Đáp án: '+rightText(q).toUpperCase(),640,544)}
-    else if(G.phase==='q'){g.fillStyle='#d3c3e6';g.font='600 30px "Baloo 2",sans-serif';g.fillText('Gõ đáp án trên điện thoại rồi bấm Gửi. Không dấu cũng được.',640,q.k==='hinh'?560:470)}}
+    else if(G.phase==='q'){g.fillStyle='#d3c3e6';g.font='600 30px "Baloo 2",sans-serif';g.fillText(q.k==='xep'?'Bấm các chữ trên điện thoại theo đúng thứ tự rồi bấm Gửi.':'Gõ đáp án trên điện thoại rồi bấm Gửi. Không dấu cũng được.',640,q.k==='hinh'?560:470)}}
   /* thời gian và ai đã trả lời */
   if(G.phase==='q'){const f=clamp(1-(t-G.t0)/(G.qT*1000),0,1);g.fillStyle='rgba(255,255,255,.15)';g.fillRect(60,612,1160,14);g.fillStyle=f<.25?'#ff5a6e':'#6fe3a1';g.fillRect(60,612,1160*f,14)}
   const ps=room.all(),done=ps.filter(p=>G.ans[p.slot]);g.textAlign='center';g.font='600 24px "Baloo 2",sans-serif';g.fillStyle='#d3c3e6';
@@ -220,7 +220,7 @@ function drawBoard(g){const r=room.all().slice().sort((a,b)=>b.score-a.score),tw
   r.forEach((p,i)=>{const col=two?Math.floor(i/rows):0,row=two?i%rows:i,w=two?560:820,x=two?60+col*600:230,y=130+row*rh;
     g.fillStyle=i===0?'rgba(255,210,74,.3)':'rgba(255,255,255,.08)';g.beginPath();g.roundRect(x,y,w,rh-6,12);g.fill();
     const fs=Math.min(30,rh*.5);g.font=`800 ${fs}px "Baloo 2",sans-serif`;g.textAlign='left';g.fillStyle='#ffd24a';g.fillText(String(i+1),x+14,y+rh*.62);
-    Phong.avatar(g,p.av,x+70,y+rh*.45,rh*.72);g.fillStyle=p.color;g.fillText(p.name.slice(0,12),x+104,y+rh*.62);
+    Phong.avatar(g,p.av,x+70,y+rh*.45,rh*.72);g.font=`800 ${fs}px "Baloo 2",sans-serif`;g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=p.color;g.fillText(p.name.slice(0,12),x+104,y+rh*.62);
     const was=G.prevRank[p.id],mv=was==null?'':was>i?' ▲':was<i?' ▼':'';
     g.textAlign='right';g.fillStyle='#fff';g.fillText(String(p.score),x+w-14,y+rh*.62);
     if(p.last){g.fillStyle='#6fe3a1';g.fillText('+'+p.last+mv,x+w-120,y+rh*.62)}else if(mv){g.fillStyle=mv.includes('▲')?'#6fe3a1':'#ff9f9f';g.fillText(mv,x+w-120,y+rh*.62)}})}
