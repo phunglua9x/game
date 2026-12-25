@@ -11,6 +11,7 @@ const AVS=['🐯','🐼','🐸','🦊','🐰','🐵','🐧','🦄','🐶','🐱'
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const TEST=/[?&]thu=1/.test(location.search);
 const now=()=>performance.now();
+if(TEST)addEventListener('error',e=>{const d=document.createElement('pre');d.style.cssText='position:fixed;left:0;bottom:0;z-index:99;background:#900;color:#fff;font:12px monospace;white-space:pre-wrap;margin:0;max-height:40%;overflow:auto';d.textContent='LỖI: '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno;(document.body||document.documentElement).append(d)});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
 const needPeer=()=>window.Peer?Promise.resolve():load(CDN+'peerjs@1.5.5/dist/peerjs.min.js').catch(()=>load('https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'));
