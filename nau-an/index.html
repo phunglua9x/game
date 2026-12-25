@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250124">
+<link rel="stylesheet" href="../chung/phong.css?v=12250125">
 <style>
 #na{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:12px;height:100%;align-items:center}
 #nInfo{grid-column:1/3;text-align:center;font-size:20px;font-weight:800}
@@ -21,7 +21,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250124"></script>
+<script src="../chung/phong.js?v=12250125"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx,shuffle}=Phong;
@@ -181,6 +181,7 @@ function padUi(P){
   let cur=[0,0],sent=0,lastS='';const push=f=>{const s=cur.map(v=>Math.round(v*20)/20).join();if(!f&&s===lastS)return;const t=performance.now();if(!f&&t-sent<30)return;sent=t;lastS=s;P.send({t:'j',x:cur[0],y:cur[1]})};
   ui.stick(document.getElementById('stk'),(x,y)=>{cur=[x,y];push(x===0&&y===0)});
   document.getElementById('act').addEventListener('pointerdown',e=>{e.preventDefault();P.send({t:'a'});ui.buzz(25)});
+  ui.keys((x,y)=>{const l=Math.hypot(x,y)||1;cur=[x/l,y/l];push(true)},()=>P.send({t:'a'}));
   setInterval(()=>{if(P.view==='game')push(true)},250);
 }
 function padMsg(m){const I=document.getElementById('nInfo');if(!I||m.t!=='hud')return;

@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250124">
+<link rel="stylesheet" href="../chung/phong.css?v=12250125">
 <style>
 #px{display:flex;flex-direction:column;gap:12px;height:100%}
 #pInfo{text-align:center;font-size:22px;font-weight:800}
@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250124"></script>
+<script src="../chung/phong.js?v=12250125"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx,shuffle}=Phong;
@@ -96,6 +96,7 @@ Phong.start({title:'Phản xạ nhanh',titleHtml:'Phản xạ<br>nhanh',blurb:'N
 let PAD,locked=false;
 function padUi(P){PAD=P;
   P.el.append(el('div',{id:'px'},el('div',{id:'pInfo',innerHTML:'Sắp bắt đầu<small>Nhìn lên tivi nhé</small>'}),el('button',{id:'hit',type:'button',textContent:'BẤM'})));
+  const hitNow=()=>{if(locked)return;locked=true;P.send({t:'b',at:P.off.length?P.tvNow():undefined});ui.buzz(30);document.getElementById('hit').classList.add('lock')};ui.keys(()=>{},hitNow);
   document.getElementById('hit').addEventListener('pointerdown',e=>{e.preventDefault();if(locked)return;locked=true;P.send({t:'b',at:P.off.length?P.tvNow():undefined});ui.buzz(30);document.getElementById('hit').classList.add('lock')});
 }
 function info(a,b){const I=document.getElementById('pInfo');if(!I)return;I.innerHTML='';I.append(a,el('small',{textContent:b||''}))}

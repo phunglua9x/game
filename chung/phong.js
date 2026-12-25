@@ -258,6 +258,11 @@ const ui={
     const f=e=>{const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;let v;
       if(a===90)v=e.beta;else if(a===-90||a===270)v=-e.beta;else v=e.gamma;if(v==null)return;cb(clamp(v/range,-1,1))};
     addEventListener('deviceorientation',f);ui.untilt=()=>removeEventListener('deviceorientation',f);return true},
+  /* Bàn phím (khi dùng máy tính làm tay cầm): mũi tên hoặc WASD, cb(x,y); phím cách hoặc Enter gọi act() */
+  keys(cb,act){const k={};const v=()=>[(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0),(k.ArrowDown||k.s?1:0)-(k.ArrowUp||k.w?1:0)];
+    addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n=e.key.length===1?e.key.toLowerCase():e.key;
+      if(/^Arrow|^[wasd]$/.test(n)){e.preventDefault();if(!k[n]){k[n]=1;cb(...v())}}else if((n===' '||n==='Enter')&&act&&!e.repeat){e.preventDefault();act()}});
+    addEventListener('keyup',e=>{const n=e.key.length===1?e.key.toLowerCase():e.key;if(k[n]){k[n]=0;cb(...v())}})},
   buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||30)}catch(e){}}
 };
 

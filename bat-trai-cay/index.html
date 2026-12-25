@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250124">
+<link rel="stylesheet" href="../chung/phong.css?v=12250125">
 <style>
 #bt{display:flex;flex-direction:column;gap:10px;height:100%}
 #bInfo{text-align:center;font-size:24px;font-weight:800}
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250124"></script>
+<script src="../chung/phong.js?v=12250125"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx}=Phong;
@@ -102,6 +102,7 @@ function padUi(P){PAD=P;
   const set=v=>{cur=v;bk.style.left=(8+v*84)+'%';const t=performance.now();if(Math.abs(v-last)>.004&&t-sent>30){last=v;sent=t;P.send({t:'x',v})}};
   ui.slide(lane,v=>{if(!tilt){set(v);lane.querySelector('span').hidden=true}});
   setInterval(()=>{if(P.view==='game'&&cur!=null)P.send({t:'x',v:cur})},500);
+  let kx=0;ui.keys(x=>{kx=x});setInterval(()=>{if(kx&&!tilt)set(clamp((cur==null?.5:cur)+kx*.03,0,1))},33);
   const tb=document.getElementById('tiltB');tb.onclick=async()=>{if(tilt){tilt=false;ui.untilt&&ui.untilt();tb.textContent='Điều khiển bằng nghiêng máy';return}
     tilt=await ui.tilt(v=>set(clamp(.5+v*.6,0,1)),30);tb.textContent=tilt?'Điều khiển bằng ngón tay':'Máy không cho nghiêng, dùng ngón tay nhé'};
 }
