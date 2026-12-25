@@ -1,0 +1,74 @@
+/* Phần dùng chung cho các game gia đình: menu, phòng chờ trên tivi, tay cầm trên điện thoại */
+:root{color-scheme:dark;--bg:#1b0f2e;--panel:#33204f;--line:#5a3f80;--ink:#fff6ea;--dim:#d3c3e6;--go:#ff5a6e;--coin:#ffcf4a;--ok:#6fe3a1}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:600 18px/1.35 "Baloo 2",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:14px;padding:7px 18px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--go);box-shadow:none;color:#2a0713;font-weight:800}
+button:disabled{opacity:.42}
+button:focus-visible{outline:4px solid var(--coin);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+h1,h2,h3{margin:0;font-weight:800;line-height:1.14}
+.full{position:fixed;inset:0}
+.veil{background:rgba(22,11,38,.9);overflow:auto}
+#cv{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;background:#120a22}
+
+/* Menu */
+#menu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,#3a1e74,#120a2e)}
+#menu h1{font-size:clamp(46px,11vmin,104px);-webkit-text-stroke:10px #2a1245;paint-order:stroke fill;color:var(--coin)}
+#menu p{margin:0;max-width:32em;opacity:.9}
+#menu .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#menu .btns button{font-size:clamp(20px,3.2vmin,30px);padding:12px 28px}
+#menu a{color:var(--dim);font-size:16px}
+
+/* Phòng chờ trên tivi */
+#lobby{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:3vmin 5vmin;padding:4vmin 5vmin;align-content:safe center}
+#lobby h2{font-size:clamp(28px,6vmin,58px);color:var(--coin)}
+#join{background:var(--panel);border-radius:26px;padding:3vmin;text-align:center;align-self:center}
+#qr{width:min(100%,36vmin);aspect-ratio:1;margin:0 auto;background:#fff;color:#222;display:grid;place-items:center;border-radius:10px;overflow:hidden;font-size:16px;padding:6px}
+#qr svg{width:100%;height:100%}
+#code{font-size:clamp(44px,11vmin,110px);font-weight:800;line-height:1.1;letter-spacing:.08em}
+#join small{font-size:clamp(14px,2.3vmin,22px);display:block}
+#seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4vmin;margin:1.6vmin 0}
+#seats div{border-radius:18px;padding:1vmin 6px;text-align:center;background:var(--panel);font-size:clamp(14px,2.3vmin,23px);box-shadow:inset 0 -6px 0 var(--c,transparent);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#seats div b{display:block;font-size:clamp(30px,6vmin,62px);line-height:1.2}
+#seats .off{opacity:.35;box-shadow:none}
+#seats .lost{opacity:.5}
+.optrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:1vmin 0;font-size:clamp(16px,2.3vmin,23px)}
+.optrow>b{min-width:6.5em}
+.optrow button{padding:4px 14px;min-height:40px}
+#lobbyNote{margin:1vmin 0;color:var(--dim);font-size:clamp(15px,2.2vmin,22px)}
+#tvStart{font-size:clamp(22px,4vmin,40px);width:100%;margin-top:1vmin}
+#results{background:rgba(0,0,0,.25);border-radius:18px;padding:1vmin 2vmin;margin:1vmin 0;font-size:clamp(16px,2.4vmin,24px)}
+#results ol{margin:.3em 0;padding-left:1.6em}
+#lobbyBack{position:fixed;left:12px;bottom:10px;font-size:14px;color:var(--dim)}
+@media(orientation:portrait){#lobby{grid-template-columns:minmax(0,1fr)}}
+
+/* Tay cầm */
+body.pad #cv{display:none}
+#padTop{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;background:rgba(0,0,0,.25);z-index:5;font-size:17px}
+#padTop .av{font-size:30px;line-height:1}
+#padTop .nm{flex:1;font-weight:800;color:var(--c,#fff);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#padTop small{font-size:12px;opacity:.6;white-space:nowrap}
+.padv{position:fixed;inset:0;padding:calc(56px + env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow:auto}
+#pJoin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding-top:20px}
+#pJoin input{width:7em;text-align:center;font-size:44px;letter-spacing:.15em;border-radius:16px;border:0;padding:4px 10px;background:#fff;color:#222}
+#pJoin button{font-size:24px;padding:10px 40px}
+#pLobby{display:flex;flex-direction:column;gap:12px}
+#pLobby h3{font-size:21px;color:var(--coin)}
+#avs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#avs button{font-size:34px;padding:4px;min-height:60px}
+#nameIn{width:100%;font-size:22px;border-radius:14px;border:0;padding:8px 12px;background:#fff;color:#222;-webkit-user-select:text;user-select:text}
+#pLead .optrow{font-size:17px}
+#pLead .optrow>b{min-width:100%}
+#padStart{font-size:26px;padding:12px}
+#pWait,#pMsg{color:var(--dim);font-size:18px;text-align:center}
+#pWaitV{display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px}
+#pGame{padding-top:calc(50px + env(safe-area-inset-top))}
+.big{font-size:28px;font-weight:800}
+.stick{position:relative;border-radius:50%;background:radial-gradient(circle,#3b2760,#24163c);box-shadow:inset 0 0 0 3px var(--line);touch-action:none}
+.stick i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;background:var(--c,#ff5a6e);box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none}
+.hold{touch-action:none;-webkit-user-select:none;user-select:none}
+.hold.on{filter:brightness(1.35);transform:scale(.97)}
