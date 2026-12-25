@@ -80,7 +80,7 @@ body.solo #lobby,body.solo #padTop{display:none!important}
 body.solo.pad #cv{display:block;position:fixed;inset:auto;left:0;top:0;width:100vw;height:56.25vw;object-fit:contain}
 body.solo .padv{top:56.25vw;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
 body.solo #pGame{padding-top:8px}
-body.solo #pJoin{padding-top:8px}
+body.solo #pJoin,body.solo #pLobby{top:0!important;left:0!important;padding-top:max(14px,env(safe-area-inset-top));z-index:3;background:var(--bg)}
 @media(orientation:landscape){
   body.solo.pad #cv{width:calc(100vw - 300px);height:100vh}
   body.solo .padv{top:0;left:calc(100vw - 300px);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px 10px}
