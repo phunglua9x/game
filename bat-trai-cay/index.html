@@ -98,10 +98,10 @@ Phong.start({title:'Bắt trái cây',titleHtml:'Bắt<br>trái cây',blurb:'M�
 let PAD;
 function padUi(P){PAD=P;
   P.el.append(el('div',{id:'bt'},el('div',{id:'bInfo',innerHTML:'Sắp bắt đầu<small>Nhìn lên tivi nhé</small>'}),el('div',{id:'lane'},el('span',{textContent:'Đặt ngón tay vào đây, kéo qua lại để di chuyển rổ'}),el('i')),el('button',{id:'tiltB',type:'button',textContent:'Điều khiển bằng nghiêng máy'})));
-  const lane=document.getElementById('lane'),bk=lane.querySelector('i');let last=-1,sent=0,tilt=false,cur=.5;
+  const lane=document.getElementById('lane'),bk=lane.querySelector('i');let last=-1,sent=0,tilt=false,cur=null;
   const set=v=>{cur=v;bk.style.left=(8+v*84)+'%';const t=performance.now();if(Math.abs(v-last)>.004&&t-sent>30){last=v;sent=t;P.send({t:'x',v})}};
   ui.slide(lane,v=>{if(!tilt){set(v);lane.querySelector('span').hidden=true}});
-  setInterval(()=>{if(P.view==='game')P.send({t:'x',v:cur})},500);
+  setInterval(()=>{if(P.view==='game'&&cur!=null)P.send({t:'x',v:cur})},500);
   const tb=document.getElementById('tiltB');tb.onclick=async()=>{if(tilt){tilt=false;ui.untilt&&ui.untilt();tb.textContent='Điều khiển bằng nghiêng máy';return}
     tilt=await ui.tilt(v=>set(clamp(.5+v*.6,0,1)),30);tb.textContent=tilt?'Điều khiển bằng ngón tay':'Máy không cho nghiêng, dùng ngón tay nhé'};
 }
