@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bắt trái cây</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b0f2e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../chung/phong.css?v=12250117">
+<style>
+#bt{display:flex;flex-direction:column;gap:10px;height:100%}
+#bInfo{text-align:center;font-size:24px;font-weight:800}
+#bInfo small{display:block;font-size:15px;font-weight:600;color:var(--dim)}
+#lane{flex:1;position:relative;border-radius:26px;background:linear-gradient(#3b2760,#24163c);box-shadow:inset 0 0 0 3px var(--line);touch-action:none;overflow:hidden}
+#lane i{position:absolute;bottom:18px;width:84px;height:54px;margin-left:-42px;border-radius:0 0 26px 26px;background:var(--c,#ff5a6e);left:50%;box-shadow:inset 0 8px 0 rgba(255,255,255,.3)}
+#lane span{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--dim);font-size:18px;pointer-events:none}
+#tiltB{font-size:16px}
+</style>
+</head>
+<body>
+<script src="../chung/phong.js?v=12250117"></script>
+<script>
+'use strict';
+const {clamp,el,ui,sfx}=Phong;
+const ITEMS=[{e:'🍎',p:10,w:10},{e:'🍌',p:10,w:10},{e:'🍉',p:10,w:8},{e:'🍇',p:10,w:8},{e:'🍓',p:10,w:8},{e:'🍊',p:10,w:8},{e:'🎁',p:30,w:3},{e:'⭐',p:50,w:1.2},{e:'💣',p:-20,w:0,bomb:1}];
+const LV={de:{v:150,acc:2.2,bomb:.08,gap:.55},vua:{v:190,acc:3,bomb:.14,gap:.45},kho:{v:240,acc:4,bomb:.2,gap:.36}};
+const art={};function emo(e,s){const k=e+s;if(art[k])return art[k];const c=document.createElement('canvas');c.width=c.height=s*1.3;const g=c.getContext('2d');g.font=`${s}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(e,s*.65,s*.7);return art[k]=c}
+
+/* ---------- Tivi ---------- */
+const G={phase:'idle',b:[],items:[],fx:[],t:0,T:60,spawn:0,lv:LV.vua,count:0,clouds:[]};
+let room,ctx;
+for(let i=0;i<6;i++)G.clouds.push({x:Math.random()*1280,y:40+Math.random()*200,s:.6+Math.random()*.8,v:8+Math.random()*14});
+function newGame(players,opts){G.T=opts.t;G.lv=LV[opts.lv];G.items=[];G.fx=[];G.t=0;G.spawn=0;G.phase='count';G.count=3;sfx('tick');
+  const n=players.length;G.b=players.map((p,i)=>({p,x:(i+.5)/n,tx:(i+.5)/n,score:0,combo:0,stun:0,shake:0,caught:0}));}
+function pick(){let tot=0;for(const it of ITEMS)tot+=it.w;let r=Math.random()*tot;for(const it of ITEMS){r-=it.w;if(r<=0)return it}return ITEMS[0]}
+const bx=b=>70+b.x*1140;
+function step(dt){
+  for(const c of G.clouds){c.x+=c.v*dt;if(c.x>1400)c.x=-150}
+  if(G.phase==='count'){const a=Math.ceil(G.count);G.count-=dt;const z=Math.ceil(G.count);if(z!==a){if(z>0)sfx('tick');else{sfx('go');G.phase='play'}}return}
+  for(const f of G.fx){f.l-=dt;f.y-=40*dt}G.fx=G.fx.filter(f=>f.l>0);
+  if(G.phase!=='play')return;
+  G.t+=dt;const k=G.t/G.T,L=G.lv;
+  for(const b of G.b){b.stun=Math.max(0,b.stun-dt);b.shake=Math.max(0,b.shake-dt);if(!b.stun)b.x+=(b.tx-b.x)*Math.min(1,dt*14)}
+  G.spawn-=dt;const n=Math.max(1,G.b.length);
+  if(G.spawn<=0){G.spawn=L.gap*(1-k*.45)/Math.sqrt(n)*1.4+Math.random()*.2;
+    const it=Math.random()<L.bomb*(.6+k*.8)?ITEMS[8]:pick();G.items.push({...it,x:60+Math.random()*1160,y:-40,v:L.v*(1+k*.9)*(.85+Math.random()*.3),sw:Math.random()*6.28,r:Math.random()*.6-.3})}
+  for(const it of G.items){it.y+=it.v*dt;it.sw+=dt*2;it.xx=it.x+Math.sin(it.sw)*14;it.rot=(it.rot||0)+it.r*dt;
+    if(it.y>575&&it.y<640&&!it.done){let best=null,bd=1e9;for(const b of G.b){if(b.stun)continue;const d=Math.abs(bx(b)-it.xx);if(d<66&&d<bd){bd=d;best=b}}
+      if(best){it.done=1;const b=best;
+        if(it.bomb){b.score=Math.max(0,b.score-20);b.stun=1;b.shake=.6;b.combo=0;sfx('boom');G.fx.push({x:it.xx,y:560,t:'-20 💥',c:'#ff5a6e',l:1.2});room.send(b.p,{t:'hit'})}
+        else{b.combo++;b.caught++;let pts=it.p;if(b.combo%5===0){pts+=20;G.fx.push({x:bx(b),y:520,t:'Liên hoàn! +20',c:'#ffd24a',l:1.3})}
+          b.score+=pts;sfx(it.p>10?'coin':'pop',.12);G.fx.push({x:it.xx,y:560,t:'+'+it.p,c:it.p>10?'#ffd24a':'#fff',l:.9})}}}
+    if(it.y>700&&!it.done){it.done=1;if(!it.bomb)for(const b of G.b)if(Math.abs(bx(b)-it.xx)<90)b.combo=0}}
+  G.items=G.items.filter(it=>!it.done&&it.y<760);
+  if(G.t>=G.T){G.phase='done';G.at=performance.now();sfx('win');G.items=[]}
+}
+setInterval(()=>{if(G.phase==='done'&&performance.now()-G.at>3500){G.phase='idle';const r=G.b.slice().sort((a,b)=>b.score-a.score);
+  room.toLobby({title:'Kết quả Bắt trái cây',rows:r.map((b,i)=>`${b.p.av} ${b.p.name}: ${b.score} điểm (bắt ${b.caught} món)${i===0?' 🏆':''}`)})}},300);
+function draw(){
+  const g=ctx;const sky=g.createLinearGradient(0,0,0,720);sky.addColorStop(0,'#7fd3ff');sky.addColorStop(1,'#d9f4ff');g.fillStyle=sky;g.fillRect(0,0,1280,720);
+  g.fillStyle='rgba(255,255,255,.85)';for(const c of G.clouds){g.beginPath();g.ellipse(c.x,c.y,60*c.s,26*c.s,0,0,7);g.ellipse(c.x+40*c.s,c.y-14*c.s,40*c.s,26*c.s,0,0,7);g.ellipse(c.x-36*c.s,c.y-6*c.s,34*c.s,20*c.s,0,0,7);g.fill()}
+  g.fillStyle='#5cc25a';g.fillRect(0,650,1280,70);g.fillStyle='#48a647';for(let x=0;x<1280;x+=40){g.beginPath();g.arc(x+20,652,22,Math.PI,0);g.fill()}
+  for(const it of G.items){const a=emo(it.e,60);g.save();g.translate(it.xx,it.y);g.rotate(it.rot||0);g.drawImage(a,-a.width/2,-a.height/2);g.restore()}
+  for(const b of G.b){const x=bx(b)+(b.shake?Math.sin(performance.now()/30)*8:0),y=600;
+    g.globalAlpha=b.p.lost?.4:b.stun?.6:1;
+    g.fillStyle=b.p.color;g.beginPath();g.moveTo(x-62,y);g.lineTo(x+62,y);g.lineTo(x+48,y+52);g.lineTo(x-48,y+52);g.closePath();g.fill();
+    g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=3;for(let i=1;i<4;i++){g.beginPath();g.moveTo(x-60+i*3,y+i*13);g.lineTo(x+60-i*3,y+i*13);g.stroke()}
+    g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x-62,y-4,124,8);
+    const a=emo(b.p.av,40);g.drawImage(a,x-a.width/2,y+6);
+    g.font='800 22px "Baloo 2",sans-serif';g.textAlign='center';g.fillStyle='#1b0f2e';g.fillText(`${b.p.name.slice(0,8)} ${b.score}`,x,y+78);
+    if(b.stun){g.font='28px sans-serif';g.fillText('💫',x,y-14)}g.globalAlpha=1}
+  for(const f of G.fx){g.globalAlpha=Math.min(1,f.l*2);g.font='800 34px "Baloo 2",sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#1b0f2e';g.strokeText(f.t,f.x,f.y);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y)}g.globalAlpha=1;
+  if(G.phase==='idle')return;
+  const left=Math.max(0,G.T-G.t);g.fillStyle='rgba(27,15,46,.7)';g.beginPath();g.roundRect(20,14,1240,46,16);g.fill();
+  g.font='800 28px "Baloo 2",sans-serif';g.textAlign='left';g.fillStyle='#ffd24a';g.fillText('⏱ '+Math.ceil(left)+' giây',36,47);
+  const r=G.b.slice().sort((a,b)=>b.score-a.score);let x=230;for(const b of r){const s=`${b.p.av} ${b.score}`;g.fillStyle=b.p.color;g.fillText(s,x,47);x+=g.measureText(s).width+28}
+  g.textAlign='center';
+  if(G.phase==='count'){big(String(Math.ceil(G.count)),'#fff')}else if(G.phase==='play'&&G.t<1)big('Bắt nào!','#ffd24a');
+  else if(G.phase==='done'&&r[0])big(`${r[0].p.av} ${r[0].p.name} thắng!`,'#ffd24a',80);
+  if(G.phase==='play'&&left<=5&&left>0){g.font='800 100px "Baloo 2",sans-serif';g.fillStyle='rgba(255,90,110,.5)';g.fillText(Math.ceil(left),640,380)}
+}
+function big(s,col,size){const g=ctx;g.font=`800 ${size||150}px "Baloo 2",sans-serif`;g.textAlign='center';g.lineWidth=14;g.strokeStyle='#1b0f2e';g.strokeText(s,640,380);g.fillStyle=col;g.fillText(s,640,380)}
+
+/* ---------- Khởi động ---------- */
+Phong.start({title:'Bắt trái cây',titleHtml:'Bắt<br>trái cây',blurb:'Mỗi người một cái rổ. Hứng trái cây và quà, né bom nhé!',max:8,
+  tv:{id:'battraicay',title:'Bắt trái cây',max:8,min:1,
+    opts:[{k:'lv',n:'Độ khó',v:[['de','Dễ'],['vua','Vừa'],['kho','Khó']],d:'vua'},{k:'t',n:'Thời gian',v:[[45,'45 giây'],[60,'60 giây'],[90,'90 giây']],d:60}],
+    ready(r,g){room=r;ctx=g.ctx;Phong.loop(step,draw);
+      setInterval(()=>{if(G.phase==='idle')return;const r=G.b.slice().sort((a,b)=>b.score-a.score);for(const b of G.b)room.send(b.p,{t:'hud',s:b.score,pos:r.indexOf(b)+1,n:r.length,left:Math.ceil(Math.max(0,G.T-G.t)),ph:G.phase})},400)},
+    onStart(players,opts){newGame(players,opts)},
+    onJoin(){return false},
+    onMsg(p,m){const b=G.b.find(b=>b.p===p);if(b&&m.t==='x'&&Number.isFinite(m.v))b.tx=clamp(m.v,0,1)}},
+  pad:{id:'battraicay',ready(P){padUi(P)},onMsg(m){padMsg(m)}}});
+
+/* ---------- Tay cầm ---------- */
+let PAD;
+function padUi(P){PAD=P;
+  P.el.append(el('div',{id:'bt'},el('div',{id:'bInfo',innerHTML:'Sắp bắt đầu<small>Nhìn lên tivi nhé</small>'}),el('div',{id:'lane'},el('span',{textContent:'Đặt ngón tay vào đây, kéo qua lại để di chuyển rổ'}),el('i')),el('button',{id:'tiltB',type:'button',textContent:'Điều khiển bằng nghiêng máy'})));
+  const lane=document.getElementById('lane'),bk=lane.querySelector('i');let last=-1,sent=0,tilt=false,cur=.5;
+  const set=v=>{cur=v;bk.style.left=(8+v*84)+'%';const t=performance.now();if(Math.abs(v-last)>.004&&t-sent>30){last=v;sent=t;P.send({t:'x',v})}};
+  ui.slide(lane,v=>{if(!tilt){set(v);lane.querySelector('span').hidden=true}});
+  setInterval(()=>{if(P.view==='game')P.send({t:'x',v:cur})},500);
+  const tb=document.getElementById('tiltB');tb.onclick=async()=>{if(tilt){tilt=false;ui.untilt&&ui.untilt();tb.textContent='Điều khiển bằng nghiêng máy';return}
+    tilt=await ui.tilt(v=>set(clamp(.5+v*.6,0,1)),30);tb.textContent=tilt?'Điều khiển bằng ngón tay':'Máy không cho nghiêng, dùng ngón tay nhé'};
+}
+function padMsg(m){const I=document.getElementById('bInfo');if(!I)return;
+  if(m.t==='hud')I.innerHTML=m.ph==='count'?'Chuẩn bị…<small>Nhìn lên tivi nhé</small>':m.ph==='done'?`Hết giờ! Hạng ${m.pos}/${m.n}<small>${m.s} điểm</small>`:`${m.s} điểm · Hạng ${m.pos}/${m.n}<small>Còn ${m.left} giây · né bom 💣 nhé</small>`;
+  if(m.t==='hit'){ui.buzz([80,40,80]);document.getElementById('lane').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:300})}}
+</script>
+</body>
+</html>
