@@ -63,7 +63,7 @@ body.pad #cv{display:none}
 #nameIn{width:100%;font-size:22px;border-radius:14px;border:0;padding:8px 12px;background:#fff;color:#222;-webkit-user-select:text;user-select:text}
 #pLead .optrow{font-size:17px}
 #pLead .optrow>b{min-width:100%}
-#padStart{font-size:26px;padding:12px}
+#padStart{font-size:26px;padding:12px;width:100%;position:sticky;bottom:0;box-shadow:0 -10px 20px var(--bg)}
 #pWait,#pMsg{color:var(--dim);font-size:18px;text-align:center}
 #pWaitV{display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px}
 #pGame{padding-top:calc(50px + env(safe-area-inset-top))}

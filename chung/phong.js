@@ -68,8 +68,8 @@ function shell(cfg){
     el('section',{id:'pLobby',className:'padv',hidden:true},
       el('h3',{textContent:'Chọn con vật của bạn'}),el('div',{id:'avs'}),
       el('h3',{textContent:'Tên của bạn'}),el('input',{id:'nameIn',maxLength:12,autocomplete:'off',placeholder:'Ví dụ: Bin'}),
-      el('div',{id:'pLead',hidden:true},el('h3',{textContent:'Bạn là đội trưởng',style:'margin:6px 0'}),el('div',{id:'padOpts'}),el('button',{id:'padStart',className:'go',style:'width:100%;margin-top:8px',textContent:'Bắt đầu'})),
-      el('div',{id:'pWait'})),
+      el('div',{id:'pLead',hidden:true},el('h3',{textContent:'Bạn là đội trưởng',style:'margin:6px 0'}),el('div',{id:'padOpts'})),
+      el('div',{id:'pWait'}),el('button',{id:'padStart',className:'go',hidden:true,textContent:'Bắt đầu'})),
     el('section',{id:'pWaitV',className:'padv',hidden:true,textContent:'Ván đang chơi. Chờ ván sau nhé!'}),
     el('section',{id:'pGame',className:'padv',hidden:true}));
   const cv=$('cv');return cv;
@@ -198,7 +198,7 @@ function pad(cfg){
     if(m.t==='pong'){const t=now(),r=t-m.a;P.off.push({r,o:m.b-(m.a+t)/2});if(P.off.length>12)P.off.shift();$('pNet').textContent=Math.round(best().r)+' ms';return}
     if(m.t==='view'){show(m.v);return}
     if(m.t==='lob'){P.lead=m.lead;P.color=m.color||P.color;top();
-      $('pLead').hidden=!m.lead||m.phase!=='lobby';const O=$('padOpts');O.innerHTML='';
+      $('pLead').hidden=$('padStart').hidden=!m.lead||m.phase!=='lobby';const O=$('padOpts');O.innerHTML='';
       if(m.lead)for(const d of m.defs||[])O.append(optRow(d,m.opts[d.k],(k,v)=>sendRaw(P.conn,{t:'opt',k,v})));
       $('padStart').disabled=m.n<m.min;
       $('pWait').textContent=m.lead?(m.n<m.min?`Cần ít nhất ${m.min} người.`:''):'Vào rồi! Chờ đội trưởng bấm Bắt đầu. Nhìn lên tivi nhé.';
