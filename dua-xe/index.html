@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250206">
+<link rel="stylesheet" href="../chung/phong.css?v=12250207">
 <style>
 /* tay cầm khi dùng điện thoại riêng */
 #ctl{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:10px;height:100%}
@@ -46,7 +46,7 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform:tra
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250206"></script>
+<script src="../chung/phong.js?v=12250207"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx}=Phong;
@@ -209,8 +209,8 @@ function view3D(g,c,vx,vy,vw,vh){
   for(const o of G.cars){if(o===c)continue;const oi=idxAt(T,o.s),n=(oi-base+T.n)%T.n;if(n<1||n>=DRAW-1)continue;
     const p=P[n],q=P[n+1],f=(((o.s%T.L)+T.L)%T.L-T.S[oi])/Math.max(.01,T.ds[oi]),Xc=p.X+(q.X-p.X)*f,Zc=p.Z+(q.Z-p.Z)*f;
     items.push({n,X:Xc+Math.cos(p.rel)*o.d*RWW,Z:Zc-Math.sin(p.rel)*o.d*RWW,Y:p.Y+(q.Y-p.Y)*f,car:o,w:RWW*.62})}
-  items.sort((a,b)=>b.Z-a.Z);
-  for(const it of items){if(it.Z<=60)continue;const sc=CAMD/it.Z,sx=vx+vw/2+sc*(it.X-camX)*vw/2,sy=hz0-sc*(it.Y-camY)*vh/2,w=sc*it.w*vw/2;if(w<2||sx<vx-w||sx>vx+vw+w)continue;
+  items.sort((a,b)=>b.Z-a.Z);const cwMax=Math.min(vw*.24,vh*.42)*1.15;
+  for(const it of items){if(it.Z<=60)continue;const sc=CAMD/it.Z,sx=vx+vw/2+sc*(it.X-camX)*vw/2,sy=hz0-sc*(it.Y-camY)*vh/2,w=sc*it.w*vw/2;if(w<2||sx<vx-w||sx>vx+vw+w)continue;if(it.car&&w>cwMax)continue;
     const clipY=(P[it.n]&&P[it.n].clip)||vy+vh;g.save();g.beginPath();g.rect(vx,vy,vw,clipY-vy);g.clip();
     if(it.car){carSprite(g,it.car,sx,sy,w);if(w>26){g.font=`800 ${Math.max(11,w*.18)}px "Baloo 2",sans-serif`;g.textAlign='center';g.fillStyle='#fff';g.fillText(it.car.p.name.slice(0,8),sx,sy-w*.75)}}
     else propSprite(g,it.kind,sx,sy,w);g.restore()}
