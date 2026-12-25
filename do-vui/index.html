@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Đố vui gia đình</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b0f2e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../chung/phong.css?v=12250111">
+<style>
+#ans{display:grid;grid-template-rows:auto 1fr 1fr;grid-template-columns:1fr 1fr;gap:10px;height:100%}
+#qInfo{grid-column:1/3;text-align:center;font-size:20px;font-weight:800;min-height:2.6em}
+#qInfo small{display:block;font-weight:600;font-size:15px;color:var(--dim)}
+.ab{font-size:19px;font-weight:800;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.35);line-height:1.2}
+.ab b{font-size:44px;line-height:1}
+.ab:disabled{opacity:.25}
+.ab.pick{outline:6px solid #fff;opacity:1}
+#res{grid-column:1/3;grid-row:2/4;display:grid;place-items:center;text-align:center;font-size:34px;font-weight:800}
+#res small{display:block;font-size:18px;color:var(--dim)}
+</style>
+</head>
+<body>
+<script src="../chung/phong.js?v=12250111"></script>
+<script>
+'use strict';
+const {clamp,el,ui,sfx,shuffle}=Phong;
+/* Câu hỏi: [câu hỏi, đáp án đúng, 3 đáp án sai, mức]. Mức b là cho bé lớp 2, l là cho người lớn */
+const Q=[
+['5 + 7 bằng mấy?','12','11','13','10','b'],['15 − 8 bằng mấy?','7','6','8','9','b'],['2 × 5 bằng mấy?','10','7','12','25','b'],
+['3 × 4 bằng mấy?','12','7','9','14','b'],['20 + 30 bằng mấy?','50','40','60','23','b'],['100 − 1 bằng mấy?','99','90','101','98','b'],
+['Số nào lớn nhất?','98','89','79','97','b'],['Số liền sau của 49 là số nào?','50','48','40','59','b'],['Số nào là số chẵn?','8','5','7','9','b'],
+['Có 10 cái kẹo, ăn mất 3 cái. Còn lại mấy cái?','7 cái','13 cái','6 cái','8 cái','b'],['Một tuần có mấy ngày?','7 ngày','5 ngày','6 ngày','10 ngày','b'],
+['Một ngày có bao nhiêu giờ?','24 giờ','12 giờ','60 giờ','20 giờ','b'],['1 giờ có bao nhiêu phút?','60 phút','100 phút','30 phút','24 phút','b'],
+['Một năm có mấy tháng?','12 tháng','10 tháng','7 tháng','24 tháng','b'],['Hình tam giác có mấy cạnh?','3 cạnh','4 cạnh','5 cạnh','6 cạnh','b'],
+['Hình vuông có mấy góc?','4 góc','3 góc','5 góc','Không có góc','b'],['1 mét bằng bao nhiêu xăng-ti-mét?','100 cm','10 cm','1000 cm','50 cm','b'],
+['Kim ngắn chỉ số 3, kim dài chỉ số 12. Là mấy giờ?','3 giờ','12 giờ','12 giờ 15','3 giờ rưỡi','b'],['Mỗi bàn tay có mấy ngón?','5 ngón','4 ngón','6 ngón','10 ngón','b'],
+['Con gì kêu "meo meo"?','Con mèo','Con chó','Con gà','Con vịt','b'],['Con gì kêu "ò ó o" mỗi sáng?','Gà trống','Con vịt','Con mèo','Chim sẻ','b'],
+['Con vật nào sống dưới nước?','Con cá','Con gà','Con mèo','Con thỏ','b'],['Con gì có cái vòi dài?','Con voi','Con hươu','Con ngựa','Con trâu','b'],
+['Con vật nào cao nhất?','Hươu cao cổ','Con voi','Con ngựa','Lạc đà','b'],['Gà mái đẻ ra gì?','Trứng','Sữa','Mật','Len','b'],['Con ong làm ra gì?','Mật ong','Sữa','Trứng','Tơ','b'],
+['Con nào có 8 chân?','Con nhện','Con kiến','Con chó','Con chim','b'],['Con ếch lúc nhỏ gọi là gì?','Nòng nọc','Con sâu','Con giun','Con tôm','b'],
+['Con sâu lớn lên có thể biến thành con gì?','Con bướm','Con ong','Con kiến','Con ruồi','b'],['Con gì có mai cứng và bò rất chậm?','Con rùa','Con thỏ','Con mèo','Con sóc','b'],
+['Con cá thở bằng gì?','Bằng mang','Bằng mũi','Bằng tai','Bằng vây','b'],['Con vật nào được gọi là chúa sơn lâm?','Con hổ','Con khỉ','Con gấu','Con voi','b'],
+['Loài chim nào không biết bay?','Đà điểu','Chim sẻ','Đại bàng','Bồ câu','b'],['Cây cần gì để lớn?','Nước và ánh nắng','Kẹo','Bóng tối','Muối','b'],
+['Mùa nào nóng nhất trong năm?','Mùa hè','Mùa đông','Mùa xuân','Mùa thu','b'],['Cầu vồng thường có mấy màu?','7 màu','3 màu','5 màu','10 màu','b'],
+['Mặt trời mọc ở hướng nào?','Hướng Đông','Hướng Tây','Hướng Nam','Hướng Bắc','b'],['Quả chuối chín có màu gì?','Màu vàng','Màu tím','Màu xanh dương','Màu đen','b'],
+['Đá lạnh để ngoài nắng sẽ thành gì?','Nước','Cát','Khói đen','Muối','b'],['Mũi dùng để làm gì?','Để ngửi','Để nghe','Để nhìn','Để nếm','b'],
+['Mỗi ngày nên đánh răng mấy lần?','2 lần','1 tuần 1 lần','Không cần','10 lần','b'],['Đèn giao thông màu nào thì được đi?','Màu xanh','Màu đỏ','Màu vàng','Màu tím','b'],
+['Đi bộ qua đường nên đi ở đâu?','Vạch kẻ cho người đi bộ','Giữa ngã tư','Chỗ khuất','Chạy chỗ nào cũng được','b'],
+['Từ nào viết đúng chính tả?','quả chuối','quả chối','quả truối','quả chuôi','b'],['Từ trái nghĩa với "cao" là gì?','Thấp','To','Dài','Nặng','b'],
+['Từ trái nghĩa với "nóng" là gì?','Lạnh','Cay','To','Nhanh','b'],['Từ nào chỉ màu sắc?','Đỏ','Chạy','Cái bàn','Vui','b'],['Từ nào chỉ hoạt động?','Chạy','Xanh','Cái ghế','Đẹp','b'],
+['"Mèo con bắt chuột." Ai bắt chuột?','Mèo con','Con chuột','Con chó','Con gà','b'],['Chữ cái đầu tiên của bảng chữ cái tiếng Việt là chữ gì?','A','Ă','B','Â','b'],
+['Thủ đô của Việt Nam là thành phố nào?','Hà Nội','TP. Hồ Chí Minh','Đà Nẵng','Huế','b'],['Ngôi sao trên lá cờ Việt Nam màu gì?','Màu vàng','Màu trắng','Màu xanh','Màu đỏ','b'],
+['Tết Nguyên Đán nhà mình hay gói bánh gì?','Bánh chưng','Bánh mì','Bánh bao','Bánh kem','b'],['Bánh chưng có hình gì?','Hình vuông','Hình tròn','Hình tam giác','Hình ngôi sao','b'],
+['Trung thu các bạn nhỏ hay rước gì?','Đèn ông sao','Bánh chưng','Cây thông','Quả bí ngô','b'],['Ngày 1 tháng 6 là ngày gì?','Quốc tế Thiếu nhi','Tết','Giáng sinh','Trung thu','b'],
+['Ông già Noel đi bằng gì?','Xe tuần lộc kéo','Ô tô','Tàu thủy','Xe đạp','b'],['Áo dài là trang phục truyền thống của nước nào?','Việt Nam','Nhật Bản','Hàn Quốc','Thái Lan','b'],
+['Thánh Gióng cưỡi con gì đi đánh giặc?','Ngựa sắt','Con voi','Con rồng','Con hổ','b'],['Chú Cuội ngồi dưới gốc cây gì trên cung trăng?','Cây đa','Cây dừa','Cây bàng','Cây tre','b'],
+['Trong truyện Tấm Cám, Tấm hóa thân vào quả gì?','Quả thị','Quả táo','Quả cam','Quả na','b'],['Sơn Tinh và Thủy Tinh cùng muốn cưới ai?','Mị Nương','Cô Tấm','Hằng Nga','Cô Cám','b'],
+['Đố mẹo: Cái gì càng rửa càng bẩn?','Nước','Xà phòng','Cái khăn','Cái chén','b'],['Đố mẹo: Con gì đầu dê mình ốc?','Con dốc','Con dê','Con ốc','Con dơi','b'],
+['Đố mẹo: Cái gì có bốn chân mà không biết đi?','Cái bàn','Con mèo','Con gà','Em bé','b'],['Đố mẹo: Cái gì của bạn mà người khác gọi nhiều hơn bạn?','Tên của bạn','Đôi giày','Cái bút','Bàn chải','b'],
+['Đố mẹo: Tháng nào có ngày 28?','Tháng nào cũng có','Chỉ tháng 2','Tháng 12','Tháng 1','b'],['Xanh dương trộn với vàng thành màu gì?','Xanh lá','Màu tím','Màu cam','Màu nâu','b'],
+['Đỏ trộn với vàng thành màu gì?','Màu cam','Màu tím','Xanh lá','Màu hồng','b'],['Nhạc cụ nào có phím đen và trắng?','Đàn piano','Cái trống','Cây sáo','Đàn bầu','b'],
+['9 × 8 bằng mấy?','72','64','81','63','l'],['Một nửa của 50 là bao nhiêu?','25','20','15','30','l'],['2 giờ rưỡi là bao nhiêu phút?','150 phút','120 phút','130 phút','250 phút','l'],
+['Chu vi hình vuông cạnh 5 cm là bao nhiêu?','20 cm','25 cm','10 cm','15 cm','l'],['Nước sôi ở bao nhiêu độ C (ở mặt biển)?','100 độ','50 độ','80 độ','120 độ','l'],
+['Hành tinh nào lớn nhất hệ Mặt Trời?','Sao Mộc','Sao Thổ','Trái Đất','Sao Hỏa','l'],['Hành tinh nào gần Mặt Trời nhất?','Sao Thủy','Sao Kim','Sao Hỏa','Trái Đất','l'],
+['Châu lục nào rộng nhất?','Châu Á','Châu Phi','Châu Âu','Châu Mỹ','l'],['Đại dương nào lớn nhất?','Thái Bình Dương','Đại Tây Dương','Ấn Độ Dương','Bắc Băng Dương','l'],
+['Đỉnh núi cao nhất Việt Nam là đỉnh nào?','Fansipan','Bà Đen','Bạch Mã','Lang Biang','l'],['Vịnh Hạ Long ở tỉnh nào?','Quảng Ninh','Hải Phòng','Khánh Hòa','Quảng Bình','l'],
+['Năm 2026 là năm con gì?','Con ngựa','Con rắn','Con dê','Con rồng','l'],['Năm 2025 là năm con gì?','Con rắn','Con rồng','Con ngựa','Con hổ','l'],
+['Ai là tác giả Truyện Kiều?','Nguyễn Du','Nguyễn Trãi','Hồ Xuân Hương','Tố Hữu','l'],['Kim tự tháp Giza ở nước nào?','Ai Cập','Ấn Độ','Trung Quốc','Hy Lạp','l'],
+['Tháp Eiffel ở thành phố nào?','Paris','Luân Đôn','Rô-ma','Béc-lin','l'],['Con vật nào chạy nhanh nhất trên cạn?','Báo săn','Sư tử','Con ngựa','Linh dương','l'],
+['Cá voi thuộc loài nào?','Động vật có vú','Loài cá','Loài chim','Bò sát','l'],['Cây hút khí gì vào để quang hợp?','Khí cacbonic','Khí oxy','Khí nitơ','Khí hiđrô','l'],
+['Trái tim người có mấy ngăn?','4 ngăn','2 ngăn','3 ngăn','5 ngăn','l'],['Xương nào dài nhất trong cơ thể người?','Xương đùi','Xương sườn','Xương cánh tay','Xương ống chân','l'],
+['Ai là người đầu tiên đặt chân lên Mặt Trăng?','Neil Armstrong','Yuri Gagarin','Phạm Tuân','Buzz Aldrin','l'],['Phạm Tuân là người Việt Nam đầu tiên làm gì?','Bay vào vũ trụ','Leo lên Everest','Vô địch bóng đá','Đi vòng quanh thế giới','l'],
+['Một đội bóng đá có bao nhiêu cầu thủ trên sân?','11 người','9 người','10 người','12 người','l'],['Thế vận hội Olympic tổ chức mấy năm một lần?','4 năm','2 năm','5 năm','1 năm','l'],
+['Đàn bầu có mấy dây?','1 dây','2 dây','4 dây','6 dây','l'],['Nước nào đông dân nhất thế giới hiện nay?','Ấn Độ','Trung Quốc','Mỹ','Indonesia','l'],
+['Chim cánh cụt sống nhiều nhất ở đâu?','Nam Cực','Bắc Cực','Sa mạc','Rừng nhiệt đới','l'],['Bộ phận nào bơm máu đi khắp cơ thể?','Tim','Phổi','Gan','Dạ dày','l'],
+['Mặt Trăng tự phát sáng hay phản chiếu ánh sáng?','Phản chiếu ánh sáng Mặt Trời','Tự phát sáng','Nhờ các ngôi sao','Nhờ Trái Đất phát sáng','l'],
+['Đơn vị đo khối lượng là gì?','Ki-lô-gam','Mét','Lít','Giờ','l'],['1 ki-lô-gam bằng bao nhiêu gam?','1000 gam','100 gam','10 gam','10000 gam','l'],
+['Đố mẹo: Con gì đập thì sống, không đập thì chết?','Con tim','Con muỗi','Con ruồi','Con chuột','l'],['Đố mẹo: Cái gì đi thì nằm, đứng cũng nằm, nằm lại đứng?','Bàn chân','Cái ghế','Con rắn','Cái bút','l'],
+['7 + 8 + 5 bằng mấy?','20','19','21','18','l'],['Số La Mã X là số mấy?','10','5','100','1','l']
+];
+const SH=['▲','◆','●','■'],COL=['#e8433f','#2f7de1','#e9a700','#2aa84a'];
+
+/* ---------- Tivi ---------- */
+const G={phase:'idle',list:[],i:0,q:null,t0:0,T:20,ans:{},reveal:0,res:[],count:0};
+let room,ctx,PAD=null;
+const tvNow=()=>performance.now();
+function newGame(players,opts){
+  const pool=Q.filter(q=>opts.lv==='be'?q[5]==='b':opts.lv==='lon'?q[5]==='l':true);
+  G.list=shuffle(pool.slice()).slice(0,opts.n);G.i=-1;G.T=opts.t;G.say=opts.say==='co';
+  for(const p of players){p.score=0;p.streak=0}
+  G.phase='intro';G.at=tvNow();next(true);
+}
+function next(first){
+  G.i++;if(G.i>=G.list.length)return end();
+  const q=G.list[G.i],opts=shuffle([q[1],q[2],q[3],q[4]]);
+  G.q={text:q[0],opts,ok:opts.indexOf(q[1])};G.ans={};G.phase='ready';G.at=tvNow();
+  room.each({t:'ready',i:G.i+1,n:G.list.length});
+}
+function ask(){G.phase='q';G.t0=tvNow();sfx('go');
+  room.each({t:'q',opts:G.q.opts,t0:G.t0,T:G.T,i:G.i+1,n:G.list.length});
+  if(G.say)Phong.say(G.q.text);
+}
+function reveal(){G.phase='reveal';G.at=tvNow();
+  G.res=[];for(const p of room.live()){const a=G.ans[p.slot];const ok=a&&a.k===G.q.ok;let pts=0;
+    if(ok){p.streak=(p.streak||0)+1;pts=Math.round(500+500*clamp(1-a.ms/(G.T*1000),0,1))+(p.streak>=3?100:0);p.score+=pts}else p.streak=0;
+    G.res.push({p,ok,pts,k:a?a.k:-1});room.send(p,{t:'r',ok:!!ok,pts,score:p.score,picked:a?a.k:-1,right:G.q.ok,rightText:G.q.opts[G.q.ok]})}
+  sfx(G.res.some(r=>r.ok)?'good':'bad');
+}
+function end(){G.phase='idle';const r=room.all().sort((a,b)=>b.score-a.score);
+  room.toLobby({title:'Bảng điểm Đố vui',rows:r.map((p,i)=>`${p.av} ${p.name}: ${p.score} điểm${i===0?' 🏆':''}`)});sfx('win')}
+function step(){
+  const t=tvNow();
+  if(G.phase==='ready'&&t-G.at>(G.i===0?2500:1800))ask();
+  if(G.phase==='q'){const live=room.live();if(t-G.t0>G.T*1000+300||(live.length&&live.every(p=>G.ans[p.slot])))reveal();
+    else{const left=Math.ceil((G.T*1000-(t-G.t0))/1000);if(left!==G.lastLeft){G.lastLeft=left;if(left<=3&&left>0)sfx('tick')}}}
+  if(G.phase==='reveal'&&t-G.at>5000)next();
+}
+/* vẽ tivi */
+function wrap(g,text,x,y,maxW,lh,maxLines){const words=text.split(' ');let line='',lines=[];for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}lines.push(line);
+  lines=lines.slice(0,maxLines||9);const y0=y-(lines.length-1)*lh/2;lines.forEach((l,i)=>g.fillText(l,x,y0+i*lh));}
+function fit(g,text,w,size,minSize,weight){let s=size;do{g.font=`${weight||800} ${s}px "Baloo 2",sans-serif`;if(g.measureText(text).width<=w)break;s-=2}while(s>minSize);return s}
+function draw(){
+  const g=ctx,t=tvNow();const grd=g.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#3a1e74');grd.addColorStop(1,'#120a2e');g.fillStyle=grd;g.fillRect(0,0,1280,720);
+  if(G.phase==='idle'||!G.q)return;
+  g.textAlign='center';g.fillStyle='#ffd24a';g.font='800 28px "Baloo 2",sans-serif';g.fillText(`Câu ${G.i+1}/${G.list.length}`,640,46);
+  if(G.phase==='ready'){g.fillStyle='#fff';g.font='800 90px "Baloo 2",sans-serif';g.fillText(G.i===0?'Sẵn sàng chưa?':'Câu tiếp theo…',640,330);
+    g.font='600 32px "Baloo 2",sans-serif';g.fillStyle='#d3c3e6';g.fillText('Nhìn câu hỏi trên tivi, bấm màu đúng trên điện thoại',640,410);board(g,1);return}
+  /* câu hỏi */
+  g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect(60,70,1160,200,26);g.fill();
+  g.fillStyle='#1b0f2e';const s=G.q.text.length>70?40:G.q.text.length>45?48:58;g.font=`800 ${s}px "Baloo 2",sans-serif`;wrap(g,G.q.text,640,180,1100,s*1.15,3);
+  /* bốn đáp án */
+  for(let k=0;k<4;k++){const x=60+(k%2)*590,y=300+Math.floor(k/2)*150,dim=G.phase==='reveal'&&k!==G.q.ok;
+    g.globalAlpha=dim?.28:1;g.fillStyle=COL[k];g.beginPath();g.roundRect(x,y,570,130,22);g.fill();
+    g.fillStyle='#fff';g.font='800 56px sans-serif';g.textAlign='left';g.fillText(SH[k],x+24,y+86);
+    fit(g,G.q.opts[k],440,48,26);g.fillText(G.q.opts[k],x+100,y+82);
+    if(G.phase==='reveal'){const who=G.res.filter(r=>r.k===k);g.font='30px sans-serif';g.textAlign='right';g.fillText(who.map(r=>r.p.av).join(''),x+555,y+122)}
+    g.globalAlpha=1;g.textAlign='center'}
+  if(G.phase==='reveal'){g.strokeStyle='#fff';g.lineWidth=8;const k=G.q.ok,x=60+(k%2)*590,y=300+Math.floor(k/2)*150;g.beginPath();g.roundRect(x-4,y-4,578,138,24);g.stroke()}
+  /* thời gian */
+  if(G.phase==='q'){const f=clamp(1-(t-G.t0)/(G.T*1000),0,1);g.fillStyle='rgba(255,255,255,.15)';g.fillRect(60,612,1160,16);g.fillStyle=f<.25?'#ff5a6e':'#6fe3a1';g.fillRect(60,612,1160*f,16);
+    const done=room.live().filter(p=>G.ans[p.slot]).length;g.font='600 26px "Baloo 2",sans-serif';g.fillStyle='#d3c3e6';g.fillText(`Đã trả lời: ${done}/${room.live().length}  ·  còn ${Math.max(0,Math.ceil((G.T*1000-(t-G.t0))/1000))} giây`,640,600)}
+  board(g,0);
+}
+function board(g,big){const ps=room.all().slice().sort((a,b)=>b.score-a.score);const y=big?540:676,w=Math.min(160,1240/Math.max(1,ps.length));const x0=640-ps.length*w/2;
+  g.textAlign='center';
+  ps.forEach((p,i)=>{const cx=x0+i*w+w/2;const r=G.phase==='reveal'&&G.res.find(r=>r.p===p);
+    g.font='800 26px "Baloo 2",sans-serif';g.fillStyle=p.lost?'rgba(255,255,255,.4)':p.color;g.fillText(`${p.av} ${p.name.slice(0,8)}`,cx,y-14);
+    g.fillStyle=r&&r.ok?'#6fe3a1':'#fff';g.fillText(String(p.score)+(r&&r.ok?` +${r.pts}`:''),cx,y+20)});
+}
+
+/* ---------- Khởi động ---------- */
+Phong.start({title:'Đố vui gia đình',titleHtml:'Đố vui<br>gia đình',blurb:'Câu hỏi hiện trên tivi. Ai bấm đúng màu nhanh nhất được nhiều điểm nhất!',max:8,
+  tv:{id:'dovui',title:'Đố vui gia đình',max:8,min:1,
+    opts:[{k:'lv',n:'Câu hỏi',v:[['be','Cho bé lớp 2'],['tron','Cả nhà'],['lon','Người lớn']],d:'tron'},
+          {k:'n',n:'Số câu',v:[[5,'5 câu'],[10,'10 câu'],[15,'15 câu']],d:10},
+          {k:'t',n:'Thời gian',v:[[10,'10 giây'],[20,'20 giây'],[30,'30 giây']],d:20},
+          {k:'say',n:'Đọc câu hỏi',v:[['co','Có'],['khong','Không']],d:'co'}],
+    ready(r,g){room=r;ctx=g.ctx;Phong.loop(step,draw)},
+    onStart(players,opts){newGame(players,opts)},
+    onJoin(p){p.score=0;p.streak=0;return true},
+    onBack(p){if(G.phase==='q'&&!G.ans[p.slot])room.send(p,{t:'q',opts:G.q.opts,t0:G.t0,T:G.T,i:G.i+1,n:G.list.length})},
+    onMsg(p,m){if(m.t==='a'&&G.phase==='q'&&!G.ans[p.slot]&&[0,1,2,3].includes(m.k)){
+      let ms=tvNow()-G.t0;if(Number.isFinite(m.ms)&&m.ms>=0&&m.ms<=ms+100)ms=m.ms; /* lấy thời gian đo trên điện thoại (đã quy về giờ tivi) để công bằng khi mạng chậm */
+      G.ans[p.slot]={k:m.k,ms};sfx('pop',.1);room.send(p,{t:'got',k:m.k})}}},
+  pad:{id:'dovui',ready(P){padUi(P)},onMsg(m){padMsg(m)},onView(v){if(v==='game'&&!G.padQ)padWait('Sắp bắt đầu…','Nhìn lên tivi nhé')}}});
+
+/* ---------- Tay cầm ---------- */
+function padUi(P){PAD=P;
+  const box=el('div',{id:'ans'},el('div',{id:'qInfo'}));
+  for(let k=0;k<4;k++){const b=el('button',{type:'button',className:'ab',style:'background:'+COL[k]});b.append(el('b',{textContent:SH[k]}),el('span'));
+    b.onclick=()=>{if(!G.padQ||G.padPicked!=null)return;G.padPicked=k;b.classList.add('pick');ui.buzz(30);
+      const ms=P.tvNow()-G.padQ.t0;P.send({t:'a',k,ms:P.off.length?ms:undefined});lock()};box.append(b)}
+  box.append(el('div',{id:'res',hidden:true}));P.el.append(box);
+}
+function lock(){for(const b of document.querySelectorAll('.ab'))b.disabled=!b.classList.contains('pick')}
+function padWait(a,b){const r=document.getElementById('res');if(!r)return;for(const x of document.querySelectorAll('.ab'))x.hidden=true;r.hidden=false;r.innerHTML='';r.append(a,el('small',{textContent:b||''}))}
+function padMsg(m){const info=document.getElementById('qInfo');if(!info)return;
+  if(m.t==='ready'){G.padQ=null;info.textContent='';padWait(`Câu ${m.i}/${m.n}`,'Nhìn lên tivi, chuẩn bị nhé!')}
+  if(m.t==='q'){G.padQ=m;G.padPicked=null;document.getElementById('res').hidden=true;info.innerHTML='';info.append(`Câu ${m.i}/${m.n}`,el('small',{textContent:'Đọc câu hỏi trên tivi rồi bấm đáp án'}));
+    document.querySelectorAll('.ab').forEach((b,k)=>{b.hidden=false;b.disabled=false;b.classList.remove('pick');b.lastChild.textContent=m.opts[k]})}
+  if(m.t==='got'){info.innerHTML='';info.append('Đã chọn!',el('small',{textContent:'Chờ mọi người trả lời…'}))}
+  if(m.t==='r'){G.padQ=null;info.textContent='';padWait(m.ok?`Đúng rồi! +${m.pts}`:m.picked<0?'Hết giờ rồi':'Chưa đúng',`Đáp án: ${m.rightText} · Tổng ${m.score} điểm`);if(m.ok){sfx('good');ui.buzz(80)}else ui.buzz([60,60,60])}
+}
+</script>
+</body>
+</html>
