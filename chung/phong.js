@@ -5,14 +5,52 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const CDN='https://cdn.jsdelivr.net/npm/';
-const COLORS=['#ff5a6e','#4ab8ff','#ffd24a','#6fe3a1','#c38bff','#ff9f43','#ff7bd5','#9ef0ff'];
-const CNAMES=['Đỏ','Xanh dương','Vàng','Xanh lá','Tím','Cam','Hồng','Xanh nhạt'];
-const AVS=['🐯','🐼','🐸','🦊','🐰','🐵','🐧','🦄','🐶','🐱','🐻','🐨'];
+/* 8 màu đầu khớp thứ tự xe trong tấm hình xe-dua, xe-dung: đỏ, xanh dương, vàng, xanh lá, cam, trắng, đen, xanh ngọc */
+const COLORS=['#ff5a5a','#4a9bff','#ffd21f','#46d36a','#ff9a2e','#f4f4f4','#8a8a9e','#2fd9c8','#c38bff','#ff7bd5','#b5e04a','#ffb38a','#7a8cff','#ff4fa0','#9ef0ff','#e0c070','#a0ffb0','#ff8a8a','#c0a0ff','#80d0ff'];
+const CNAMES=['Đỏ','Xanh dương','Vàng','Xanh lá','Cam','Trắng','Đen','Xanh ngọc','Tím','Hồng','Xanh chuối','Cam nhạt','Xanh tím','Hồng đậm','Xanh nhạt','Vàng đất','Xanh bạc hà','Đỏ nhạt','Tím nhạt','Xanh trời'];
+/* thứ tự khớp tấm hình con-vat (4x3) */
+const AVS=['🦊','🐼','🐻','🐸','🐷','🐶','🐵','🐱','🐰','🐮','🐭','🐔'];
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const TEST=/[?&]thu=1/.test(location.search);
 let SOLO=false; /* chơi thử trên một điện thoại: tivi và tay cầm chung một màn hình */
 const LOCAL=()=>TEST||SOLO;
 const now=()=>performance.now();
+/* ---------- Ảnh vẽ thêm (Gemini): tấm nhiều hình chia lưới, nền hồng #FF00FF được tách ra. Chưa có ảnh thì trả null để game dùng hình cũ ---------- */
+const HINH=(document.currentScript&&document.currentScript.src||'').replace(/chung\/phong\.js.*$/,'hinh/');
+const sheets={};
+function keyOut(c){const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){const r=a[i],gg=a[i+1],b=a[i+2];
+    /* càng gần màu hồng tím thì càng trong suốt; viền lẫn hồng được bớt hồng */
+    const m=Math.min(r,b)-gg;if(m>90&&r>150&&b>150)a[i+3]=0;else if(m>40&&r>120&&b>120){const k=(m-40)/50;a[i+3]=Math.round(a[i+3]*(1-k));const avg=gg;a[i]=Math.round(r-(r-avg)*k*.8);a[i+2]=Math.round(b-(b-avg)*k*.8)}}
+  g.putImageData(d,0,0);return c}
+function trim(c){const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return c;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return o}
+/* Cắt tấm nhiều hình: tách nền cả tấm, dò từng mảng hình liền nhau, gán mảng vào ô theo tâm (lưới hơi lệch vẫn đúng), cắt khung bao của từng ô */
+function cutSheet(im,cols,rows,max){
+  const W0=Math.min(im.width,2048),k0=W0/im.width,H0=Math.round(im.height*k0);
+  const full=document.createElement('canvas');full.width=W0;full.height=H0;full.getContext('2d').drawImage(im,0,0,W0,H0);keyOut(full);
+  const sw=Math.min(256,W0),sk=sw/W0,sh=Math.max(1,Math.round(H0*sk));const sm=document.createElement('canvas');sm.width=sw;sm.height=sh;sm.getContext('2d').drawImage(full,0,0,sw,sh);
+  const A=sm.getContext('2d').getImageData(0,0,sw,sh).data,lab=new Int32Array(sw*sh).fill(-1),boxes=[];
+  for(let i=0;i<sw*sh;i++){if(lab[i]>=0||A[i*4+3]<40)continue;const id=boxes.length,bx={x0:1e9,y0:1e9,x1:-1,y1:-1,n:0,sx:0,sy:0};boxes.push(bx);const st=[i];lab[i]=id;
+    while(st.length){const j=st.pop(),x=j%sw,y=(j/sw)|0;bx.n++;bx.sx+=x;bx.sy+=y;if(x<bx.x0)bx.x0=x;if(x>bx.x1)bx.x1=x;if(y<bx.y0)bx.y0=y;if(y>bx.y1)bx.y1=y;
+      for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=sw||Y>=sh)continue;const q=Y*sw+X;if(lab[q]<0&&A[q*4+3]>=40){lab[q]=id;st.push(q)}}}}
+  const cells=Array.from({length:cols*rows},()=>null),cw=sw/cols,ch=sh/rows,minN=sw*sh/(cols*rows)*.004;
+  for(const b of boxes){if(b.n<minN)continue;const cx=b.sx/b.n,cy=b.sy/b.n,ci=Math.min(cols-1,Math.floor(cx/cw))+Math.min(rows-1,Math.floor(cy/ch))*cols;
+    const c=cells[ci];if(!c)cells[ci]={x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1};else{c.x0=Math.min(c.x0,b.x0);c.y0=Math.min(c.y0,b.y0);c.x1=Math.max(c.x1,b.x1);c.y1=Math.max(c.y1,b.y1)}}
+  return cells.map((c,i)=>{if(!c){const q=i%cols,r=(i/cols)|0;c={x0:q*cw,y0:r*ch,x1:(q+1)*cw-1,y1:(r+1)*ch-1}}
+    const x=Math.max(0,Math.floor((c.x0-1)/sk)),y=Math.max(0,Math.floor((c.y0-1)/sk)),w=Math.min(W0-x,Math.ceil((c.x1-c.x0+3)/sk)),h=Math.min(H0-y,Math.ceil((c.y1-c.y0+3)/sk));
+    const sc=Math.min(1,max/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*sc));o.height=Math.max(1,Math.round(h*sc));
+    o.getContext('2d').drawImage(full,x,y,w,h,0,0,o.width,o.height);return trim(o)})}
+function sheet(name,cols,rows,opt){opt=opt||{};const k=name+cols+'x'+rows;if(sheets[k])return sheets[k];
+  return sheets[k]=new Promise(ok=>{const im=new Image();im.onload=()=>{try{
+      if(opt.key===false){ok([im]);return}
+      ok(cutSheet(im,cols,rows,opt.max||256))}catch(e){console.warn(e);ok(null)}};im.onerror=()=>ok(null);im.src=HINH+name+'.png?v='+(opt.v||'1')});}
+/* hình đại diện: dùng tấm con-vat nếu có, không thì vẽ emoji */
+let AVART=null;sheet('con-vat',4,3,{max:160}).then(a=>AVART=a);
+function avatar(g,av,x,y,s){const i=AVS.indexOf(av);const im=AVART&&i>=0&&AVART[i];
+  if(im){const k=s/Math.max(im.width,im.height);g.drawImage(im,x-im.width*k/2,y-im.height*k/2,im.width*k,im.height*k)}
+  else{const ta=g.textAlign,tb=g.textBaseline;g.font=`${Math.round(s*.85)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(av,x,y+s*.04);g.textAlign=ta;g.textBaseline=tb}}
 if(TEST)addEventListener('error',e=>{const d=document.createElement('pre');d.style.cssText='position:fixed;left:0;bottom:0;z-index:99;background:#900;color:#fff;font:12px monospace;white-space:pre-wrap;margin:0;max-height:40%;overflow:auto';d.textContent='LỖI: '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno;(document.body||document.documentElement).append(d)});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
@@ -99,7 +137,7 @@ function tv(cfg){
   function setOpt(k,v){const d=(cfg.opts||[]).find(d=>d.k===k);if(!d||!d.v.some(x=>x[0]===v)||R.phase!=='lobby')return;R.opts[k]=v;store.set(key+'-opts',R.opts);sfx('pop');refresh()}
   function refresh(){
     if(R.phase==='lobby'){
-      const S=$('seats');S.innerHTML='';const shown=Math.max(4,Math.min(max,Math.ceil((R.all().length+1)/4)*4));
+      const S=$('seats');S.innerHTML='';const per=max>8?5:4;S.style.gridTemplateColumns=`repeat(${per},minmax(0,1fr))`;S.classList.toggle('many',max>8);const shown=Math.max(per,Math.min(max,Math.ceil((R.all().length+1)/per)*per));
       for(let i=0;i<shown;i++){const p=R.players[i];const d=el('div');d.style.setProperty('--c',COLORS[i]);
         if(p){d.append(el('b',{textContent:p.av}),p.name+(p===R.leader()?' ⭐':''));if(p.lost)d.className='lost'}else{d.className='off';d.append(el('b',{textContent:'＋'}),'Trống')}S.append(d)}
       const O=$('tvOpts');O.innerHTML='';for(const d of cfg.opts||[])O.append(optRow(d,R.opts[d.k],setOpt));
@@ -256,12 +294,18 @@ const ui={
     box.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e)});
     const up=e=>{if(e.pointerId===id)id=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)},
   /* Nghiêng máy: cb(v) trong khoảng -1..1. Trên iPhone phải bấm cho phép. Trả về Promise<boolean> */
-  async tilt(cb,range){range=range||28;
-    try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
-    if(!window.DeviceOrientationEvent)return false;
-    const f=e=>{const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;let v;
-      if(a===90)v=e.beta;else if(a===-90||a===270)v=-e.beta;else v=e.gamma;if(v==null)return;cb(clamp(v/range,-1,1))};
-    addEventListener('deviceorientation',f);ui.untilt=()=>removeEventListener('deviceorientation',f);return true},
+  /* Nghiêng máy như vô lăng: đo hướng trọng lực trên mặt màn hình, lấy tư thế lúc bật làm thẳng.
+     Chạy cả khi máy khóa xoay dọc mà người chơi cầm ngang. cb(v) trong khoảng -1..1. ui.tiltFlip() đảo chiều, ui.tiltZero() lấy lại thẳng */
+  async tilt(cb,range){range=range||32;
+    try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}
+    if(!window.DeviceMotionEvent)return false;
+    let zero=null,sign=store.get('gd-tilt-sign',1),last=null,got=false;
+    const f=e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(Math.hypot(g.x,g.y)<3)return;got=true;
+      const ph=Math.atan2(g.x,g.y);if(zero==null)zero=ph;let d=zero-ph;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+      last=d;cb(clamp(sign*d*180/Math.PI/range,-1,1))};
+    addEventListener('devicemotion',f);
+    ui.untilt=()=>removeEventListener('devicemotion',f);ui.tiltZero=()=>{zero=null};ui.tiltFlip=()=>{sign=-sign;store.set('gd-tilt-sign',sign)};
+    await new Promise(r=>setTimeout(r,700));if(!got){removeEventListener('devicemotion',f);return false}return true},
   /* Bàn phím (khi dùng máy tính làm tay cầm): mũi tên hoặc WASD, cb(x,y); phím cách hoặc Enter gọi act() */
   keys(cb,act){const k={};const v=()=>[(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0),(k.ArrowDown||k.s?1:0)-(k.ArrowUp||k.w?1:0)];
     addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n=e.key.length===1?e.key.toLowerCase():e.key;
@@ -291,5 +335,5 @@ function start(cfg){
 function loop(step,draw){let last=now(),acc=0;const STEP=1/60;
   (function f(){const t=now();acc+=Math.min(.25,(t-last)/1000);last=t;while(acc>=STEP){step(STEP);acc-=STEP}draw(acc/STEP);requestAnimationFrame(f)})()}
 
-window.Phong={get SOLO(){return SOLO},start,loop,ui,sfx,say,canSay,wake,store,el,clamp,shuffle,COLORS,AVS,TEST,now};
+window.Phong={get SOLO(){return SOLO},sheet,avatar,CNAMES,start,loop,ui,sfx,say,canSay,wake,store,el,clamp,shuffle,COLORS,AVS,TEST,now};
 })();

@@ -85,3 +85,7 @@ body.solo #pJoin,body.solo #pLobby{top:0!important;left:0!important;padding-top:
   body.solo.pad #cv{width:calc(100vw - 300px);height:100vh}
   body.solo .padv{top:0;left:calc(100vw - 300px);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px 10px}
 }
+
+#seats.many div{padding:.4vmin 4px;font-size:clamp(12px,1.9vmin,19px)}
+#seats.many div b{font-size:clamp(20px,3.6vmin,40px)}
+#avs{grid-template-columns:repeat(6,1fr)}
