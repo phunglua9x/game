@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250158">
+<link rel="stylesheet" href="../chung/phong.css?v=12250200">
 <style>
 /* tay cầm khi dùng điện thoại riêng */
 #ctl{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:10px;height:100%}
@@ -46,7 +46,7 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform:tra
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250158"></script>
+<script src="../chung/phong.js?v=12250200"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx}=Phong;
@@ -195,7 +195,7 @@ function view3D(g,c,vx,vy,vw,vh){
   for(let n=1;n<P.length;n++){const a=P[n-1],b=P[n];b.clip=maxy;if(!a.ok||!b.ok||b.sy>=maxy)continue;
     const band=Math.floor(b.s/26)%2,fog=Math.min(.85,n/DRAW*.9);
     g.fillStyle=band?T.def.grass:'#378a40';g.fillRect(vx,b.sy,vw,a.sy-b.sy+1);
-    const quad=(k,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(a.sx-a.sw*k,a.sy);g.lineTo(a.sx+a.sw*k,a.sy);g.lineTo(b.sx+b.sw*k,b.sy);g.lineTo(b.sx-b.sw*k,b.sy);g.fill()};
+    const quad=(k,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(a.sx-a.sw*k,a.sy+1);g.lineTo(a.sx+a.sw*k,a.sy+1);g.lineTo(b.sx+b.sw*k,b.sy-.5);g.lineTo(b.sx-b.sw*k,b.sy-.5);g.fill()};
     quad(1.18,band?'#e8433f':'#fff');quad(1,band?'#66636f':'#5d5a66');
     if(band)quad(.03,'rgba(255,255,255,.8)');
     if(T.boost.some(x=>{const d=((b.s-x)%T.L+T.L)%T.L;return d<14||d>T.L-2}))quad(.9,'rgba(255,210,74,.85)');
