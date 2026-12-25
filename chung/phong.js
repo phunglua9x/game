@@ -238,7 +238,7 @@ const ui={
     btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);
     btn.addEventListener('contextmenu',e=>e.preventDefault())},
   /* Cần lái tròn: cb(x,y) trong khoảng -1..1 */
-  stick(box,cb){box.classList.add('stick');const knob=el('i');box.append(knob);let id=null;
+  stick(box,cb){box.classList.add('stick');box.setAttribute('role','application');box.setAttribute('aria-label','Cần lái');const knob=el('i');box.append(knob);let id=null;
     const at=e=>{const r=box.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R*.7),y=(e.clientY-r.top-R)/(R*.7);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
       knob.style.transform=`translate(${x*R*.7}px,${y*R*.7}px)`;cb(x,y)};
     box.addEventListener('pointerdown',e=>{e.preventDefault();if(id!=null)return;id=e.pointerId;try{box.setPointerCapture(id)}catch(_){}at(e)});
@@ -246,7 +246,7 @@ const ui={
     const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';cb(0,0)};
     box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)},
   /* Thanh trượt ngang: cb(x) trong khoảng 0..1, theo vị trí ngón tay (không cộng dồn, nên trễ mạng không làm lệch) */
-  slide(box,cb){let id=null;box.style.touchAction='none';
+  slide(box,cb){let id=null;box.style.touchAction='none';box.setAttribute('role','application');box.setAttribute('aria-label','Vùng kéo');
     const at=e=>{const r=box.getBoundingClientRect();cb(clamp((e.clientX-r.left)/r.width,0,1))};
     box.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{box.setPointerCapture(id)}catch(_){}at(e)});
     box.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e)});

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Phản xạ nhanh</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b0f2e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../chung/phong.css?v=12250124">
+<style>
+#px{display:flex;flex-direction:column;gap:12px;height:100%}
+#pInfo{text-align:center;font-size:22px;font-weight:800}
+#pInfo small{display:block;font-size:15px;font-weight:600;color:var(--dim)}
+#hit{flex:1;border-radius:36px;font-size:46px;font-weight:800;background:var(--c,#ff5a6e);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);box-shadow:0 10px 0 rgba(0,0,0,.35);touch-action:none}
+#hit:active{transform:translateY(5px);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#hit.lock{filter:grayscale(.8) brightness(.6)}
+</style>
+</head>
+<body>
+<script src="../chung/phong.js?v=12250124"></script>
+<script>
+'use strict';
+const {clamp,el,ui,sfx,shuffle}=Phong;
+const ANIMALS=['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐸','🐵','🐔','🐷','🐮'];
+/* ---------- Tivi ---------- */
+const G={phase:'idle',round:0,rounds:10,kind:'den',goAt:0,at:0,press:{},show:'',target:'',seq:[],res:[]};
+let room,ctx;
+const now=()=>performance.now();
+function newGame(players,opts){G.rounds=opts.n;G.mix=opts.kieu;G.round=0;for(const p of players){p.score=0;p.best=0}nextRound()}
+function nextRound(){G.round++;if(G.round>G.rounds)return end();
+  const kinds=G.mix==='den'?['den']:['den','den','con','so'];G.kind=kinds[Math.random()*kinds.length|0];G.press={};G.res=[];G.goAt=0;G.show='';G.fake=0;
+  G.phase='intro';G.at=now();
+  if(G.kind==='con'){G.target=ANIMALS[Math.random()*ANIMALS.length|0];const others=ANIMALS.filter(a=>a!==G.target);G.seq=[];const n=2+Math.random()*4|0;for(let i=0;i<n;i++)G.seq.push(others[Math.random()*others.length|0]);G.seq.push(G.target)}
+  if(G.kind==='so'){G.target=String(1+Math.random()*9|0);G.seq=[];const n=2+Math.random()*4|0;for(let i=0;i<n;i++){let d;do d=String(1+Math.random()*9|0);while(d===G.target);G.seq.push(d)}G.seq.push(G.target)}
+  if(G.kind==='den'){G.wait=1500+Math.random()*3500;G.fake=Math.random()<.3?G.wait*(.3+Math.random()*.4):0}
+  room.each({t:'r',i:G.round,n:G.rounds,kind:G.kind,target:G.target});
+}
+function go(){G.goAt=now();G.phase='go';sfx('go');room.each({t:'go'})}
+function finish(){G.phase='result';G.at=now();
+  const ps=room.live();const ok=ps.filter(p=>G.press[p.slot]&&!G.press[p.slot].early).sort((a,b)=>G.press[a.slot].ms-G.press[b.slot].ms);
+  const pts=ps.length>=3?[3,2,1]:ps.length===2?[2,1]:[1];
+  G.res=ps.map(p=>{const r=G.press[p.slot];let d=0;if(r&&r.early)d=-1;else if(r){const k=ok.indexOf(p);d=k<pts.length?pts[k]:0;if(!p.best||r.ms<p.best)p.best=r.ms}p.score+=d;return{p,r,d,rank:ok.indexOf(p)}});
+  for(const x of G.res)room.send(x.p,{t:'res',ms:x.r&&!x.r.early?Math.round(x.r.ms):null,early:!!(x.r&&x.r.early),d:x.d,score:x.p.score,rank:x.rank+1});
+  sfx(ok.length?'good':'bad')}
+function end(){G.phase='idle';const r=room.all().slice().sort((a,b)=>b.score-a.score);
+  room.toLobby({title:'Bảng điểm Phản xạ nhanh',rows:r.map((p,i)=>`${p.av} ${p.name}: ${p.score} điểm${p.best?`, nhanh nhất ${Math.round(p.best)} ms`:''}${i===0?' 🏆':''}`)});sfx('win')}
+function step(){const t=now();
+  if(G.phase==='intro'&&t-G.at>2200){G.phase='wait';G.at=t;G.si=0;G.next=t+700+Math.random()*500;G.show=G.kind==='den'?'red':G.seq?G.seq[0]:''}
+  if(G.phase==='wait'){
+    if(G.kind==='den'){if(G.fake&&t-G.at>G.fake&&t-G.at<G.fake+450){if(G.show!=='yellow')sfx('tick');G.show='yellow'}else G.show='red';if(t-G.at>G.wait){G.show='green';go()}}
+    else if(t>=G.next){G.si++;G.show=G.seq[G.si];sfx('tick',.08);G.next=t+(G.kind==='con'?850:800)+Math.random()*400;if(G.si===G.seq.length-1)go()}}
+  if(G.phase==='go'){const live=room.live();if(t-G.goAt>2500||live.every(p=>G.press[p.slot]))finish()}
+  if(G.phase==='result'&&t-G.at>3800)nextRound();
+}
+function draw(){const g=ctx,t=now();const grd=g.createLinearGradient(0,0,0,720);grd.addColorStop(0,'#3a1e74');grd.addColorStop(1,'#120a2e');g.fillStyle=grd;g.fillRect(0,0,1280,720);
+  if(G.phase==='idle')return;
+  g.textAlign='center';g.fillStyle='#ffd24a';g.font='800 30px "Baloo 2",sans-serif';g.fillText(`Lượt ${G.round}/${G.rounds}`,640,50);
+  const rule=G.kind==='den'?'Đèn XANH mới bấm! Bấm sớm bị trừ điểm':G.kind==='con'?`Bấm khi thấy con ${G.target}`:`Bấm khi thấy số ${G.target}`;
+  g.fillStyle='#fff';g.font='800 40px "Baloo 2",sans-serif';g.fillText(rule,640,104);
+  const cx=640,cy=330,R=150;
+  if(G.phase==='intro'){g.font='800 110px "Baloo 2",sans-serif';g.fillStyle='#fff';g.fillText(G.kind==='den'?'🚦':G.kind==='con'?G.target:G.target,cx,cy+40);
+    g.font='600 30px "Baloo 2",sans-serif';g.fillStyle='#d3c3e6';g.fillText('Đặt ngón tay sẵn trên nút nhé…',cx,cy+150)}
+  else{
+    if(G.kind==='den'){const col=G.show==='green'||G.phase!=='wait'?'#3ee07a':G.show==='yellow'?'#ffd24a':'#ff4a5e';
+      g.fillStyle='#14091f';g.beginPath();g.arc(cx,cy,R+18,0,7);g.fill();g.fillStyle=col;g.shadowColor=col;g.shadowBlur=60;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.shadowBlur=0;
+      g.fillStyle='#fff';g.font='800 70px "Baloo 2",sans-serif';g.fillText(G.phase==='wait'?(G.show==='yellow'?'Chưa!':'Chờ…'):'BẤM!',cx,cy+24)}
+    else{const isT=G.phase!=='wait';g.fillStyle=isT?'rgba(62,224,122,.25)':'rgba(255,255,255,.08)';g.beginPath();g.roundRect(cx-170,cy-170,340,340,40);g.fill();
+      g.font=G.kind==='con'?'220px sans-serif':'800 240px "Baloo 2",sans-serif';g.fillStyle='#fff';g.fillText(G.show||'',cx,cy+(G.kind==='con'?78:84))}}
+  /* người chơi */
+  const ps=room.all();const w=Math.min(160,1240/Math.max(1,ps.length)),x0=640-ps.length*w/2;
+  ps.forEach((p,i)=>{const x=x0+i*w+w/2,y=560;const r=G.press[p.slot];const res=G.phase==='result'&&G.res.find(q=>q.p===p);
+    g.fillStyle=r?(r.early?'rgba(255,74,94,.35)':'rgba(62,224,122,.3)'):'rgba(255,255,255,.08)';g.beginPath();g.roundRect(x-w/2+6,y-50,w-12,140,18);g.fill();
+    g.font='44px sans-serif';g.fillText(p.av,x,y);g.font='800 22px "Baloo 2",sans-serif';g.fillStyle=p.lost?'rgba(255,255,255,.4)':p.color;g.fillText(p.name.slice(0,8),x,y+30);
+    g.fillStyle='#fff';g.fillText(`${p.score} điểm`,x,y+56);
+    if(r){g.font='800 22px "Baloo 2",sans-serif';g.fillStyle=r.early?'#ff9f9f':'#6fe3a1';g.fillText(r.early?'Sớm quá!':G.phase==='result'?`${Math.round(r.ms)} ms`:'✔',x,y+82)}
+    if(res&&res.d){g.font='800 30px "Baloo 2",sans-serif';g.fillStyle=res.d>0?'#ffd24a':'#ff9f9f';g.fillText((res.d>0?'+':'')+res.d,x,y-58)}});
+}
+
+/* ---------- Khởi động ---------- */
+Phong.start({title:'Phản xạ nhanh',titleHtml:'Phản xạ<br>nhanh',blurb:'Nhìn tivi, đèn xanh mới bấm! Ai bấm nhanh nhất được điểm, bấm sớm bị trừ.',max:8,
+  tv:{id:'phanxa',title:'Phản xạ nhanh',max:8,min:1,
+    opts:[{k:'n',n:'Số lượt',v:[[10,'10 lượt'],[15,'15 lượt'],[20,'20 lượt']],d:10},{k:'kieu',n:'Kiểu chơi',v:[['den','Chỉ đèn xanh đỏ'],['tron','Trộn: đèn, con vật, con số']],d:'tron'}],
+    ready(r,g){room=r;ctx=g.ctx;Phong.loop(step,draw)},
+    onStart(players,opts){newGame(players,opts)},
+    onJoin(p){p.score=0;p.best=0;return true},
+    onMsg(p,m){if(m.t!=='b'||G.press[p.slot])return;const t=now();
+      /* thời điểm bấm quy về giờ tivi (điện thoại đã đồng bộ giờ), để mạng chậm không làm ai thiệt */
+      let at=Number.isFinite(m.at)&&m.at<=t+50&&m.at>t-1500?m.at:t;
+      if(G.phase==='wait'||G.phase==='intro'&&t-G.at>800){G.press[p.slot]={early:1};sfx('buzz');room.send(p,{t:'early'})}
+      else if(G.phase==='go'){if(at<G.goAt)at=G.goAt+(t-G.goAt)*.5;G.press[p.slot]={ms:at-G.goAt};sfx('pop',.1);room.send(p,{t:'got'})}}},
+  pad:{id:'phanxa',ready(P){padUi(P)},onMsg(m){padMsg(m)}}});
+
+/* ---------- Tay cầm ---------- */
+let PAD,locked=false;
+function padUi(P){PAD=P;
+  P.el.append(el('div',{id:'px'},el('div',{id:'pInfo',innerHTML:'Sắp bắt đầu<small>Nhìn lên tivi nhé</small>'}),el('button',{id:'hit',type:'button',textContent:'BẤM'})));
+  document.getElementById('hit').addEventListener('pointerdown',e=>{e.preventDefault();if(locked)return;locked=true;P.send({t:'b',at:P.off.length?P.tvNow():undefined});ui.buzz(30);document.getElementById('hit').classList.add('lock')});
+}
+function info(a,b){const I=document.getElementById('pInfo');if(!I)return;I.innerHTML='';I.append(a,el('small',{textContent:b||''}))}
+function padMsg(m){const h=document.getElementById('hit');
+  if(m.t==='r'){locked=false;h.classList.remove('lock');h.textContent='BẤM';info(`Lượt ${m.i}/${m.n}`,m.kind==='den'?'Nhìn tivi: đèn xanh mới bấm!':m.kind==='con'?`Bấm khi tivi hiện ${m.target}`:`Bấm khi tivi hiện số ${m.target}`)}
+  if(m.t==='early'){h.textContent='Sớm quá!';info('Bấm sớm rồi','Lượt này bị trừ 1 điểm');ui.buzz([80,40,80])}
+  if(m.t==='got')h.textContent='Đã bấm!';
+  if(m.t==='res'){locked=true;h.classList.add('lock');h.textContent=m.early?'Sớm quá!':m.ms!=null?`${m.ms} ms`:'Chưa bấm';info(m.d>0?`+${m.d} điểm${m.rank===1?' · Nhanh nhất!':''}`:m.d<0?'−1 điểm':'Không có điểm',`Tổng ${m.score} điểm`)}
+}
+</script>
+</body>
+</html>
