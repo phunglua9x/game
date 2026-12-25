@@ -271,8 +271,9 @@ function start(cfg){
   $('mTv').onclick=goTv;$('mPad').onclick=()=>goPad('');
   addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement===document.body&&!$('menu').hidden)goTv()});
   setTimeout(()=>{if(!$('menu').hidden)$('mTv').focus()},100);
-  if(/^\d{4}$/.test(h))goPad(h);
-  else if(TEST&&/[?&]tv=1/.test(location.search))goTv();
+  /* chờ script của game chạy xong (biến của game đã sẵn sàng) rồi mới vào thẳng tay cầm */
+  if(/^\d{4}$/.test(h))setTimeout(()=>goPad(h),0);
+  else if(TEST&&/[?&]tv=1/.test(location.search))setTimeout(goTv,0);
   return g;
 }
 /* Vòng lặp vẽ với bước luật cố định 60 lần/giây */
