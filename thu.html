@@ -18,8 +18,8 @@ p{width:100%;margin:0}
 <iframe id="tv" title="Tivi"></iframe>
 <script>
 const q=new URLSearchParams(location.search),g=(q.get('g')||'dua-xe').replace(/[^a-z0-9-]/g,''),n=Math.min(6,Math.max(1,+q.get('n')||2));
-document.getElementById('tv').src=g+'/?thu=1&tv=1';
-setTimeout(()=>{for(let i=1;i<=n;i++){const f=document.createElement('iframe');f.className='pad';f.title='Tay cầm '+i;f.src=g+'/?thu=1&p='+i+'#1234';document.body.append(f)}},1500);
+document.getElementById('tv').src=g+'/index.html?thu=1&tv=1&r='+Date.now();
+setTimeout(()=>{for(let i=1;i<=n;i++){const f=document.createElement('iframe');f.className='pad';f.title='Tay cầm '+i;f.src=g+'/index.html?thu=1&p='+i+'&r='+Date.now()+'#1234';document.body.append(f)}},1500);
 </script>
 </body>
 </html>
