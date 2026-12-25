@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250125">
+<link rel="stylesheet" href="../chung/phong.css?v=12250126">
 <style>
 #xd{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:12px;height:100%;align-items:center}
 #xInfo{grid-column:1/3;text-align:center;font-size:22px;font-weight:800}
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250125"></script>
+<script src="../chung/phong.js?v=12250126"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx}=Phong;
@@ -28,7 +28,14 @@ const CX=640,CY=390,RAD=30;
 /* ---------- Tivi ---------- */
 const G={phase:'idle',cars:[],R:300,R0:300,t:0,round:0,rounds:3,count:0,fx:[],winner:null};
 let room,ctx;
-function newGame(players,opts){G.rounds=opts.v;G.round=0;G.sz=opts.san;for(const p of players)p.wins=0;G.players=players;newRound()}
+function newGame(players,opts){G.rounds=opts.v;G.round=0;G.sz=opts.san;for(const p of players)p.wins=0;G.players=players.slice();
+  /* chơi thử một mình trên điện thoại: thêm xe máy lái cho có đối thủ */
+  if(Phong.SOLO)for(let i=G.players.length;i<3;i++)G.players.push({slot:100+i,name:'Máy '+i,av:'🤖',color:['#9ef0ff','#ff9f43','#c38bff'][i%3],bot:true,wins:0,lost:false});
+  newRound()}
+function botThink(c,dt){const others=G.cars.filter(o=>o!==c&&!o.out);let tx=CX,ty=CY;const dc=Math.hypot(c.x-CX,c.y-CY);
+  if(others.length&&dc<G.R*.65){let best=others[0],bd=1e9;for(const o of others){const d=Math.hypot(o.x-c.x,o.y-c.y);if(d<bd){bd=d;best=o}}tx=best.x;ty=best.y;
+    if(bd<170&&c.dash>=1&&Math.random()<dt*1.2){c.dash=0;c.dashT=.35;const l=bd||1;c.vx+=(tx-c.x)/l*480;c.vy+=(ty-c.y)/l*480}}
+  const l=Math.hypot(tx-c.x,ty-c.y)||1;c.ix=(tx-c.x)/l*.75;c.iy=(ty-c.y)/l*.75}
 function newRound(){G.round++;G.R0=G.R=G.sz==='to'?320:280;G.t=0;G.fx=[];G.winner=null;
   const ps=G.players.filter(p=>!p.lost),n=ps.length;
   G.cars=ps.map((p,i)=>{const a=i/n*Math.PI*2-Math.PI/2,r=G.R*.6;return{p,x:CX+Math.cos(a)*r,y:CY+Math.sin(a)*r,vx:0,vy:0,ix:0,iy:0,dash:1,dashT:0,out:0,fall:0,face:a+Math.PI,hit:0}});
@@ -39,6 +46,7 @@ function step(dt){
   if(G.phase!=='play'&&G.phase!=='after')return;
   G.t+=dt;if(G.phase==='play'&&G.t>12)G.R=Math.max(45,G.R-dt*(G.R>160?7:12));
   for(const c of G.cars){if(c.out){c.fall+=dt;continue}
+    if(c.p.bot&&G.phase==='play')botThink(c,dt);
     const ix=c.p.lost?0:c.ix,iy=c.p.lost?0:c.iy;
     c.vx+=ix*720*dt;c.vy+=iy*720*dt;const drag=1-Math.min(.9,1.3*dt);c.vx*=drag;c.vy*=drag;
     const sp=Math.hypot(c.vx,c.vy),mx=c.dashT>0?720:360;if(sp>mx){c.vx*=mx/sp;c.vy*=mx/sp}
@@ -91,7 +99,7 @@ function big(s,col,size){const g=ctx;g.font=`800 ${size||150}px "Baloo 2",sans-s
 
 /* ---------- Khởi động ---------- */
 Phong.start({title:'Xe điện đụng',titleHtml:'Xe điện<br>đụng',blurb:'Lái xe đẩy nhau ra khỏi sàn. Ai còn lại cuối cùng thì thắng ván!',max:8,
-  tv:{id:'xedung',title:'Xe điện đụng',max:8,min:2,
+  tv:{id:'xedung',title:'Xe điện đụng',max:8,min:2,soloMin:1,
     opts:[{k:'v',n:'Số ván',v:[[3,'3 ván'],[5,'5 ván'],[7,'7 ván']],d:3},{k:'san',n:'Sàn',v:[['to','Sàn to'],['nho','Sàn nhỏ']],d:'to'}],
     ready(r,g){room=r;ctx=g.ctx;Phong.loop(step,draw);
       setInterval(()=>{if(G.phase==='idle')return;for(const c of G.cars)room.send(c.p,{t:'hud',out:c.out,dash:c.dash,round:G.round,rounds:G.rounds,ph:G.phase,wins:c.p.wins,left:G.cars.filter(c=>!c.out).length})},300)},

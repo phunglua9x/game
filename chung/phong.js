@@ -10,6 +10,8 @@ const CNAMES=['Đỏ','Xanh dương','Vàng','Xanh lá','Tím','Cam','Hồng','X
 const AVS=['🐯','🐼','🐸','🦊','🐰','🐵','🐧','🦄','🐶','🐱','🐻','🐨'];
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const TEST=/[?&]thu=1/.test(location.search);
+let SOLO=false; /* chơi thử trên một điện thoại: tivi và tay cầm chung một màn hình */
+const LOCAL=()=>TEST||SOLO;
 const now=()=>performance.now();
 if(TEST)addEventListener('error',e=>{const d=document.createElement('pre');d.style.cssText='position:fixed;left:0;bottom:0;z-index:99;background:#900;color:#fff;font:12px monospace;white-space:pre-wrap;margin:0;max-height:40%;overflow:auto';d.textContent='LỖI: '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno;(document.body||document.documentElement).append(d)});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -56,7 +58,7 @@ function shell(cfg){
     el('main',{id:'menu',className:'full'},
       el('h1',{innerHTML:cfg.titleHtml||cfg.title}),
       el('p',{textContent:cfg.blurb||''}),
-      el('div',{className:'btns'},el('button',{id:'mTv',className:'go',textContent:'Mở trên tivi'}),el('button',{id:'mPad',textContent:'Dùng làm tay cầm'})),
+      el('div',{className:'btns'},el('button',{id:'mTv',className:'go',textContent:'Mở trên tivi'}),el('button',{id:'mPad',textContent:'Dùng làm tay cầm'}),el('button',{id:'mSolo',textContent:'Chơi thử trên điện thoại này'})),
       el('p',{id:'mNote',textContent:'Tivi là màn hình chung, mỗi người cầm một điện thoại. '+(cfg.max?('Tối đa '+cfg.max+' người.'):'')}),
       el('a',{href:back,textContent:'← Các game khác'})),
     el('section',{id:'lobby',className:'full veil',hidden:true},
@@ -66,6 +68,7 @@ function shell(cfg){
     el('div',{id:'padTop',hidden:true},el('span',{className:'av',id:'pAv'}),el('span',{className:'nm',id:'pNm'}),el('small',{id:'pNet'})),
     el('form',{id:'pJoin',className:'padv',hidden:true},el('h2',{textContent:cfg.title}),el('div',{textContent:'Nhập mã 4 số trên tivi'}),el('input',{id:'codeIn',inputMode:'numeric',maxLength:4,autocomplete:'off',pattern:'[0-9]*'}),el('button',{className:'go',textContent:'Vào chơi'}),el('div',{id:'pMsg'}),el('a',{href:back,textContent:'← Các game khác',style:'color:var(--dim);margin-top:20px'})),
     el('section',{id:'pLobby',className:'padv',hidden:true},
+      el('div',{id:'pRes',hidden:true}),
       el('h3',{textContent:'Chọn con vật của bạn'}),el('div',{id:'avs'}),
       el('h3',{textContent:'Tên của bạn'}),el('input',{id:'nameIn',maxLength:12,autocomplete:'off',placeholder:'Ví dụ: Bin'}),
       el('div',{id:'pLead',hidden:true},el('h3',{textContent:'Bạn là đội trưởng',style:'margin:6px 0'}),el('div',{id:'padOpts'})),
@@ -83,7 +86,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;
 
 /* ---------- Tivi ---------- */
 function tv(cfg){
-  const max=cfg.max||8,min=cfg.min||1,key='gd-'+cfg.id;
+  const max=cfg.max||8,min=SOLO?(cfg.soloMin||cfg.min||1):(cfg.min||1),key='gd-'+cfg.id;
   const R={players:Array(max).fill(null),phase:'menu',code:null,opts:{},last:null,
     live:()=>R.players.filter(p=>p&&!p.lost),all:()=>R.players.filter(Boolean),
     send(p,d){if(p&&!p.lost)sendRaw(p.conn,{t:'g',d})},
@@ -106,7 +109,7 @@ function tv(cfg){
     tell();
   }
   function tell(){const L=R.leader();for(const p of R.live()){
-    sendRaw(p.conn,{t:'lob',phase:R.phase,lead:p===L,opts:R.opts,defs:cfg.opts||[],slot:p.slot,color:COLORS[p.slot],n:R.live().length,min,wait:!!p.wait})}}
+    sendRaw(p.conn,{t:'lob',last:R.last,phase:R.phase,lead:p===L,opts:R.opts,defs:cfg.opts||[],slot:p.slot,color:COLORS[p.slot],n:R.live().length,min,wait:!!p.wait})}}
   function startGame(){if(R.phase!=='lobby'||R.live().length<min)return;
     for(const p of R.all())p.wait=false;
     R.phase='game';$('lobby').hidden=true;sfx('go');
@@ -150,9 +153,9 @@ function tv(cfg){
   $('tvStart').onclick=startGame;
 
   function open(tries){
-    const code=TEST?'1234':String(1000+Math.random()*9000|0);const name='gd-'+cfg.id+'-'+code;
+    const code=TEST?'1234':SOLO?String(SOLO):String(1000+Math.random()*9000|0);const name='gd-'+cfg.id+'-'+code;
     const onConn=c=>{c.on('data',m=>hear(c,m));c.on('close',()=>gone(c))};
-    if(TEST){localHost(name,onConn,()=>{R.code=code;showCode()});return}
+    if(LOCAL()){localHost(name,onConn,()=>{R.code=code;showCode()});return}
     const peer=new Peer(name);let opened=false;
     peer.on('open',()=>{opened=true;R.code=code;showCode()});
     peer.on('error',()=>{if(opened)return;peer.destroy();if(tries)setTimeout(open,800,tries-1);else $('qr').textContent='Chưa tạo được phòng. Kiểm tra mạng rồi mở lại trang.'});
@@ -166,8 +169,8 @@ function tv(cfg){
     if(window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:6,scalable:true})}else if(qrReady)$('qr').textContent='Mở trang game trên điện thoại, bấm "Dùng làm tay cầm" rồi nhập mã';}
   R.begin=async()=>{
     wake();$('menu').hidden=true;R.phase='lobby';$('lobby').hidden=false;refresh();
-    try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
-    if(!TEST)try{await needPeer()}catch(e){$('qr').textContent='Không tải được phần kết nối. Kiểm tra mạng rồi mở lại trang.';return}
+    if(!SOLO)try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+    if(!LOCAL())try{await needPeer()}catch(e){$('qr').textContent='Không tải được phần kết nối. Kiểm tra mạng rồi mở lại trang.';return}
     load(CDN+'qrcode-generator@1.4.4/qrcode.js').catch(()=>{}).then(()=>{qrReady=true;showCode()});open(3);
     setTimeout(()=>$('tvStart').focus(),100);
   };
@@ -202,16 +205,17 @@ function pad(cfg){
       if(m.lead)for(const d of m.defs||[])O.append(optRow(d,m.opts[d.k],(k,v)=>sendRaw(P.conn,{t:'opt',k,v})));
       $('padStart').disabled=m.n<m.min;
       $('pWait').textContent=m.lead?(m.n<m.min?`Cần ít nhất ${m.min} người.`:''):'Vào rồi! Chờ đội trưởng bấm Bắt đầu. Nhìn lên tivi nhé.';
+      const rs=$('pRes');rs.hidden=!m.last;if(m.last){rs.innerHTML='';rs.append(el('b',{textContent:m.last.title||'Kết quả'}));const ol=el('ol');for(const r of m.last.rows||[])ol.append(el('li',{textContent:r}));rs.append(ol)}
       cfg.onLobby&&cfg.onLobby(m);return}
     if(m.t==='g')cfg.onMsg&&cfg.onMsg(m.d||{});
   }
   function join(code){$('pMsg').textContent='Đang nối với tivi…';P.code=code;wake();
-    if(TEST)return dial();needPeer().then(dial,()=>$('pMsg').textContent='Không tải được phần kết nối. Kiểm tra mạng.')}
+    if(LOCAL())return dial();needPeer().then(dial,()=>$('pMsg').textContent='Không tải được phần kết nối. Kiểm tra mạng.')}
   function dial(){
     clearTimeout(P.retry);if(P.peer)try{P.peer.destroy()}catch(e){}
     const name='gd-'+cfg.id+'-'+P.code;
     const hook=c=>{P.conn=c;c.on('open',()=>{P.seen=now();sendRaw(c,{t:'hi',id:myId,name:me.name,av:me.av});ping()});c.on('data',hear);c.on('close',()=>{if(P.conn===c)lost(0,'đóng')})};
-    if(TEST){P.peer=localDial(name,hook);return}
+    if(LOCAL()){P.peer=localDial(name,hook);return}
     const peer=P.peer=new Peer();
     peer.on('open',()=>hook(peer.connect(name,{reliable:true,serialization:'json'})));
     peer.on('disconnected',()=>{if(P.peer===peer&&!peer.destroyed)setTimeout(()=>{if(P.peer===peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch(e){}},1500)});
@@ -274,6 +278,8 @@ function start(cfg){
   const goTv=()=>{room=tv(cfg.tv);g.room=room;cfg.tv.ready&&cfg.tv.ready(room,g);room.begin()};
   const goPad=code=>{P=pad(cfg.pad);g.pad=P;cfg.pad.ready&&cfg.pad.ready(P,g);P.begin(code)};
   $('mTv').onclick=goTv;$('mPad').onclick=()=>goPad('');
+  const goSolo=()=>{SOLO=1000+Math.random()*9000|0;document.body.classList.add('solo');goTv();setTimeout(()=>goPad(String(SOLO)),120)};
+  $('mSolo').onclick=goSolo;if(/[?&]mot=1/.test(location.search))setTimeout(goSolo,0);
   addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement===document.body&&!$('menu').hidden)goTv()});
   setTimeout(()=>{if(!$('menu').hidden)$('mTv').focus()},100);
   /* chờ script của game chạy xong (biến của game đã sẵn sàng) rồi mới vào thẳng tay cầm */
@@ -285,5 +291,5 @@ function start(cfg){
 function loop(step,draw){let last=now(),acc=0;const STEP=1/60;
   (function f(){const t=now();acc+=Math.min(.25,(t-last)/1000);last=t;while(acc>=STEP){step(STEP);acc-=STEP}draw(acc/STEP);requestAnimationFrame(f)})()}
 
-window.Phong={start,loop,ui,sfx,say,canSay,wake,store,el,clamp,shuffle,COLORS,AVS,TEST,now};
+window.Phong={get SOLO(){return SOLO},start,loop,ui,sfx,say,canSay,wake,store,el,clamp,shuffle,COLORS,AVS,TEST,now};
 })();

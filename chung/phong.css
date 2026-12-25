@@ -72,3 +72,16 @@ body.pad #cv{display:none}
 .stick i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;background:var(--c,#ff5a6e);box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none}
 .hold{touch-action:none;-webkit-user-select:none;user-select:none}
 .hold.on{filter:brightness(1.35);transform:scale(.97)}
+
+/* Chơi thử trên một điện thoại: màn game ở trên (hoặc bên trái khi xoay ngang), nút điều khiển ở dưới */
+#pRes{background:rgba(0,0,0,.25);border-radius:16px;padding:8px 12px;font-size:16px}
+#pRes ol{margin:.2em 0;padding-left:1.4em}
+body.solo #lobby,body.solo #padTop{display:none!important}
+body.solo.pad #cv{display:block;position:fixed;inset:auto;left:0;top:0;width:100vw;height:56.25vw;object-fit:contain}
+body.solo .padv{top:56.25vw;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
+body.solo #pGame{padding-top:8px}
+body.solo #pJoin{padding-top:8px}
+@media(orientation:landscape){
+  body.solo.pad #cv{width:calc(100vw - 300px);height:100vh}
+  body.solo .padv{top:0;left:calc(100vw - 300px);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px 10px}
+}
