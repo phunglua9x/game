@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b0f2e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="../chung/phong.css?v=12250119">
+<link rel="stylesheet" href="../chung/phong.css?v=12250120">
 <style>
 #vg{display:flex;flex-direction:column;gap:8px;height:100%}
 #vInfo{text-align:center;font-size:20px;font-weight:800;line-height:1.25}
@@ -19,7 +19,6 @@
 .tools button{min-height:40px;padding:4px 10px;font-size:16px}
 .sw{width:38px;height:38px;border-radius:50%;padding:0;min-height:0;box-shadow:inset 0 0 0 3px rgba(0,0,0,.25)}
 .sw[aria-pressed=true]{outline:4px solid var(--coin);outline-offset:2px;background:inherit}
-.sz[aria-pressed=true],.sw[aria-pressed=true]{color:inherit}
 #picks{display:grid;gap:12px}
 #picks button{font-size:28px;padding:16px}
 #gForm{display:flex;gap:8px}
@@ -31,7 +30,7 @@
 </style>
 </head>
 <body>
-<script src="../chung/phong.js?v=12250119"></script>
+<script src="../chung/phong.js?v=12250120"></script>
 <script>
 'use strict';
 const {clamp,el,ui,sfx,shuffle}=Phong;
@@ -155,14 +154,14 @@ Phong.start({title:'Vẽ đoán chữ',titleHtml:'Vẽ<br>đoán chữ',blurb:'M
       if(m.t==='g'&&G.phase==='draw'&&G.mode==='go'&&!G.found[p.slot]){const n=norm(m.txt).slice(0,40);if(!n)return;
         if(G.ans.has(n)||G.ans.has(n.replace(CLS,''))||G.ans.has(n.replace(/ /g,'')))return correct(p);
         const near=[...G.ans].some(a=>lev(a,n)<=1||lev(a,n.replace(CLS,''))<=1);room.send(p,{t:'no',near,txt:String(m.txt).slice(0,30)});
-        G.feed.push({txt:`${p.av} ${String(m.txt).slice(0,24)}`});}}},
+        G.feed.push({txt:near?`${p.av} ${p.name} đoán gần đúng!`:`${p.av} ${String(m.txt).slice(0,24)}`});}}},
   pad:{id:'vedoan',ready(P){padUi(P)},onMsg(m){padMsg(m)},onView(v){if(v==='game'&&!S.view)show('info','Chờ một chút…','Nhìn lên tivi nhé')}}});
 
 /* ---------- Tay cầm ---------- */
 const S={view:'',c:0,w:1,id:1,cur:null,buf:[],strokes:[]};let PAD,bc,bg;
 function padUi(P){PAD=P;
   P.el.append(el('div',{id:'vg'},el('div',{id:'vInfo'}),el('div',{id:'picks'}),
-    el('canvas',{id:'board',width:800,height:600}),
+    el('canvas',{id:'board',width:800,height:600,role:'img','aria-label':'Bảng vẽ'}),
     el('div',{className:'tools',id:'cols'}),el('div',{className:'tools',id:'tools'}),
     el('div',{id:'who'}),
     el('form',{id:'gForm'},el('input',{id:'gIn',autocomplete:'off',autocapitalize:'none',spellcheck:false,placeholder:'Gõ đáp án…',maxLength:30}),el('button',{className:'go',textContent:'Đoán'})),
